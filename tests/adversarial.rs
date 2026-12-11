@@ -200,13 +200,13 @@ fn privileged_address_aliased_through_a_local_variable() {
 }
 
 #[test]
-#[ignore = "bug: a privileged prank inside a helper contract the test calls is not reported as RG02"]
 fn privileged_address_aliased_through_a_helper_contract() {
     // INPUT: `Operator.act()` does `vm.prank(owner); vault.setFee(0);` and
     // `HelperTest.test_case` calls `op.act()`. SHOULD: RG02 (the step runs as
-    // the privileged `owner`). ACTUAL: only RG08 fires.
-    // The privileged prank lives in a helper contract the test calls. The
-    // exploit crosses a contract boundary; it must still count.
+    // the privileged `owner`). WAS: only RG08 fired. Fixed: a call to a
+    // contract the PoC defines in its own file is inlined at the call site, so
+    // the prank inside `act` is seen where it happens. An imported dependency's
+    // body is still never followed.
     let s = Scratch::new("helper");
     let src = format!(
         "{HEADER}\n\
@@ -238,10 +238,10 @@ contract HelperTest is Test {{\n\
 }
 
 #[test]
-#[ignore = "bug: a privileged address round-tripped through abi.encode/abi.decode is not reported as RG02"]
 fn privileged_address_round_tripped_through_abi_encode_decode() {
     // INPUT: `address who = abi.decode(abi.encode(admin), (address)); vm.prank(who);`
-    // SHOULD: RG02. ACTUAL: no RG02; only RG08 fires.
+    // SHOULD: RG02. WAS: no RG02; only RG08 fired. Fixed: the identity alias
+    // follow peels `abi.encode`/`abi.decode` down to `admin`.
     // `admin` reaches the prank through abi.encode and abi.decode. The value is
     // the same address and must still be seen as the privileged one.
     let s = Scratch::new("abi");

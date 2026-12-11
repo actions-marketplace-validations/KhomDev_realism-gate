@@ -39,16 +39,16 @@ homepage = "https://khomdev.org/tools"
 [workspace.dependencies]
 # The workspace's own crates. `version` is what Cargo rewrites a packaged
 # path dependency to; the path is what a checkout builds.
-rg-ir = { path = "crates/rg-ir", version = "1.5.0" }
+rg-ir = { path = "crates/rg-ir", version = "1.6.0" }
 rg-frontend-sol = { path = "crates/rg-frontend-sol", version = "1.5.0" }
-rg-frontend-rust = { path = "crates/rg-frontend-rust", version = "1.5.0" }
-rg-frontend-ts = { path = "crates/rg-frontend-ts", version = "1.5.0" }
+rg-frontend-rust = { path = "crates/rg-frontend-rust", version = "1.5.1" }
+rg-frontend-ts = { path = "crates/rg-frontend-ts", version = "1.6.0" }
 rg-frontend-move = { path = "crates/rg-frontend-move", version = "1.5.0" }
 rg-program = { path = "crates/rg-program", version = "1.5.0" }
-rg-model = { path = "crates/rg-model", version = "1.5.0" }
-rg-rules = { path = "crates/rg-rules", version = "1.5.0" }
+rg-model = { path = "crates/rg-model", version = "1.6.0" }
+rg-rules = { path = "crates/rg-rules", version = "1.5.9" }
 rg-exec = { path = "crates/rg-exec", version = "1.5.0" }
-rg-render = { path = "crates/rg-render", version = "1.5.3" }
+rg-render = { path = "crates/rg-render", version = "1.6.0" }
 
 clap = { version = "4.6.7", features = ["derive"] }
 # The TypeScript parser of the Oxc toolchain, for Anchor's tests. Pinned: oxc
@@ -67,14 +67,14 @@ serde_json = "1.0.154"
 # The Solidity parser written for the Foundry toolchain.
 solar-parse = "0.2.0"
 # The Rust parser used by the Rust compiler's own macro ecosystem.
-syn = { version = "2.0.119", default-features = false, features = ["full", "parsing", "printing"] }
+syn = { version = "3.0.10", default-features = false, features = ["full", "parsing", "printing"] }
 toml = { version = "1.2.0", default-features = false, features = ["parse", "serde"] }
 proptest = { version = "1.6.0", default-features = false, features = ["std"] }
 tempfile = "3.27.0"
 
 [package]
 name = "realism-gate"
-version = "1.5.3"
+version = "1.6.0"
 edition.workspace = true
 description = "Static checker for Foundry and Solana (Rust and Anchor TypeScript) PoC tests: does the proof of concept show what an unprivileged attacker can do, or only what the harness made true?"
 license.workspace = true

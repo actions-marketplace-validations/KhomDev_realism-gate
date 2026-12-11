@@ -70,6 +70,12 @@ pub struct Function {
     pub hook: bool,
     /// Marked `#[should_panic]`: the test passes only if it fails.
     pub should_panic: bool,
+    /// The test boundary is the tool's, not the author's: a file with no test
+    /// was read as one script body (`a script`, `--fragment` auto-detection),
+    /// or the fragment wrapper supplied the `#[test]` / `it()`. Rules that
+    /// judge the assertion itself must not invent a verdict about a test the
+    /// author never wrote: RG08 is silent on such a test.
+    pub synthetic: bool,
     /// Parameter names, excluding `self`, in order. A pattern parameter that is
     /// not a plain name is recorded as an empty string.
     pub params: Vec<String>,
@@ -106,4 +112,46 @@ pub struct File {
     pub functions: Vec<Function>,
     /// `const` and `static` items, anywhere in the file, with their value.
     pub consts: Vec<(String, Expr)>,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Function;
+
+    fn f(required: usize, params: usize, variadic: bool) -> Function {
+        Function {
+            required,
+            params: (0..params).map(|i| format!("p{i}")).collect(),
+            variadic,
+            ..Function::default()
+        }
+    }
+
+    #[test]
+    fn accepts_only_a_call_that_can_supply_every_required_parameter() {
+        let g = f(2, 3, false);
+        assert!(!g.accepts(1), "fewer than required");
+        assert!(g.accepts(2), "exactly required");
+        assert!(g.accepts(3), "every parameter");
+        assert!(!g.accepts(4), "more than every parameter");
+    }
+
+    #[test]
+    fn a_variadic_function_accepts_more_arguments() {
+        let g = f(2, 3, true);
+        assert!(!g.accepts(1));
+        assert!(g.accepts(2));
+        assert!(g.accepts(3));
+        assert!(g.accepts(9), "a rest parameter takes the rest");
+    }
+
+    #[test]
+    fn a_zero_parameter_function_accepts_only_zero_or_more_when_variadic() {
+        let g = f(0, 0, false);
+        assert!(g.accepts(0));
+        assert!(!g.accepts(1));
+        let v = f(0, 0, true);
+        assert!(v.accepts(0));
+        assert!(v.accepts(5));
+    }
 }

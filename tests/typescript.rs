@@ -46,6 +46,62 @@ fn a_setup_test_that_later_tests_build_on_is_their_setup() {
     // checked on their own; the exploit is.
     assert_eq!(r.summary.tests, 1);
     assert!(r.findings.is_empty(), "{:?}", r.findings);
+    // The two skipped tests are reported, with the gate's reason, so "0
+    // findings" on them is not read as "clean".
+    assert_eq!(r.summary.skipped, 2, "{:?}", r.skipped_tests);
+    assert_eq!(r.skipped_tests.len(), 2);
+    for t in &r.skipped_tests {
+        assert_eq!(
+            t.reason,
+            "the tool reads this test as setup for the tests after it, not as a PoC"
+        );
+        assert_eq!(t.file, "tests/fixtures/good/AnchorVaultExploit.ts");
+        assert_eq!(t.suite, "vault");
+    }
+    let titles: Vec<&str> = r.skipped_tests.iter().map(|t| t.test.as_str()).collect();
+    assert_eq!(titles, vec!["is initialized", "is funded by the victim"]);
+}
+
+#[test]
+fn a_test_that_drives_no_harness_is_reported_with_its_reason() {
+    // An `it()` with no Solana harness call and no program client: the rule set
+    // does not read it, and now says so at note level instead of dropping it
+    // from the count in silence.
+    let r = source_report(
+        "import * as anchor from \"@coral-xyz/anchor\";\ndescribe(\"p\", () => {\n  it(\"does nothing\", async () => { console.log(anchor.version); });\n});\n",
+    );
+    assert!(r.findings.is_empty(), "{:?}", r.findings);
+    assert_eq!(r.summary.tests, 0);
+    assert_eq!(r.summary.skipped, 1, "{:?}", r.skipped_tests);
+    assert_eq!(
+        r.skipped_tests[0].reason,
+        "the test drives no Solana harness, so the tool does not read it"
+    );
+    assert_eq!(r.skipped_tests[0].test, "does nothing");
+}
+
+#[test]
+fn the_text_report_names_the_skipped_tests_and_the_summary_line() {
+    let r = report(&["tests/fixtures/good/AnchorVaultExploit.ts"]);
+    let text = realism_gate::render::text::render(
+        &r,
+        realism_gate::render::text::TextOptions {
+            fail_on: Some(realism_gate::Severity::Error),
+            ..Default::default()
+        },
+    );
+    assert!(text.contains("1 test, 2 not read"), "{text}");
+    assert!(text.contains("skipped  vault::is initialized"), "{text}");
+    assert!(
+        text.contains("the tool reads this test as setup for the tests after it"),
+        "{text}"
+    );
+    // The skipped notes are not findings: the summary stays at zero.
+    assert!(text.contains("0 errors"), "{text}");
+    assert_eq!(
+        (r.summary.errors, r.summary.warnings, r.summary.notes),
+        (0, 0, 0)
+    );
 }
 
 #[test]
@@ -322,4 +378,89 @@ fn a_local_url_held_in_a_constant_is_not_live() {
 fn a_helper_read_labelled_before_and_after_is_a_baseline() {
     let src = "const [before] = getBalances(attacker.publicKey, \"Beginning\");\nawait program.methods.withdraw(new BN(1)).accounts({ recipient: attacker.publicKey }).signers([attacker]).rpc();\nconst [after] = getBalances(attacker.publicKey, \"Resulting\");\nassert(after > before, \"gained\");";
     assert!(!example_rules(src).contains(&"RG10"));
+}
+
+// D4 and D5, found by the model-labelled review of the v2 run.
+
+#[test]
+fn a_local_assigned_only_in_a_catch_is_not_a_constant() {
+    // `let failed;` has no initializer; the only assignment runs when the call
+    // throws. The IR flattens the branch, so the value must not be treated as
+    // the local's constant.
+    let src = "let failed;\ntry {\n  await program.methods.withdraw(new BN(1)).accounts({ recipient: attacker.publicKey }).signers([attacker]).rpc();\n} catch {\n  failed = true;\n}\nassert.isTrue(failed);";
+    assert!(!example_rules(src).contains(&"RG09"));
+}
+
+#[test]
+fn a_local_initialized_with_a_constant_is_still_a_tautology() {
+    let src = "let amount = 1;\nawait program.methods.withdraw(new BN(1)).accounts({ recipient: attacker.publicKey }).signers([attacker]).rpc();\nassert.equal(amount, 1);";
+    assert!(example_rules(src).contains(&"RG09"));
+}
+
+#[test]
+fn a_top_level_script_with_no_test_is_not_flagged_for_asserting_nothing() {
+    // No `it()` anywhere: the CLI may read the file as one script body, but
+    // the author never wrote a test, so "it asserts nothing" (RG08) is not a
+    // defect of the PoC.
+    let src = "import * as anchor from \"@coral-xyz/anchor\";\nasync function main() {\n  await program.methods.withdraw().rpc();\n  console.log(\"done\");\n}\nmain();\n";
+    let r = source_report(src);
+    assert!(
+        r.findings.iter().all(|f| f.rule != "RG08"),
+        "{:?}",
+        r.findings
+    );
+}
+
+#[test]
+fn an_auto_detected_fragment_is_not_flagged_for_asserting_nothing() {
+    // The file is passed explicitly and has no top-level test, so the CLI
+    // wraps it. That boundary is the tool's; RG08 stays silent. With
+    // `--fragment` the operator asserts it is a test body, and RG08 fires.
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("setup.ts");
+    std::fs::write(
+        &path,
+        "const provider = anchor.AnchorProvider.env();\nconst program = anchor.workspace.Vault;\nawait program.methods.initialize().rpc();\n",
+    )
+    .unwrap();
+    let run = |extra: &[&str]| {
+        let mut cmd = Command::new(env!("CARGO_BIN_EXE_realism-gate"));
+        cmd.arg("check")
+            .arg(&path)
+            .args(["--no-declaration", "--format", "text"])
+            .args(extra)
+            .env("NO_COLOR", "1");
+        let out = cmd.output().expect("binary runs");
+        String::from_utf8_lossy(&out.stdout).to_string()
+    };
+    let auto = run(&[]);
+    assert!(!auto.contains("RG08"), "{auto}");
+    let forced = run(&["--fragment"]);
+    assert!(forced.contains("RG08"), "{forced}");
+}
+
+#[test]
+fn an_admin_signed_top_level_script_is_not_flagged_as_a_privileged_exploit() {
+    // The same two instructions as `the_provider_wallet_paying_...`: as an
+    // `it()` the admin-signed `withdraw` is RG02; as a script the tool, not
+    // the author, drew the "exploit" boundary, so RG02 stays silent (same
+    // reasoning as RG08 in D5).
+    let body = "  await program.methods.initialize().accounts({ authority: provider.wallet.publicKey }).rpc();\n  await program.methods.withdraw(new BN(1)).accounts({ authority: provider.wallet.publicKey, recipient: attacker.publicKey }).signers([attacker]).rpc();\n  assert.equal((await program.account.vault.fetch(vault)).total.toNumber(), 0);\n";
+    let head = "import * as anchor from \"@coral-xyz/anchor\";\nimport { BN, Program } from \"@coral-xyz/anchor\";\nimport { Keypair } from \"@solana/web3.js\";\nimport { assert } from \"chai\";\nconst provider = anchor.AnchorProvider.env();\nconst program = anchor.workspace.Vault as Program<any>;\nconst attacker = Keypair.generate();\n";
+    let as_test = source_report(&format!(
+        "{head}it(\"drains\", async () => {{\n{body}}});\n"
+    ));
+    assert!(
+        as_test.active().any(|f| f.rule == "RG02"),
+        "{:?}",
+        as_test.findings
+    );
+    let as_script = source_report(&format!(
+        "{head}async function main() {{\n{body}}}\nmain();\n"
+    ));
+    assert!(
+        as_script.active().all(|f| f.rule != "RG02"),
+        "{:?}",
+        as_script.findings
+    );
 }

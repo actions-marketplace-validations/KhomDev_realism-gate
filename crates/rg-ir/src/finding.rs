@@ -49,6 +49,12 @@ pub struct Finding {
     /// `--severity` override. Rendered in the finding's `measured` record.
     #[serde(skip)]
     pub raised: Severity,
+    /// The level `--fail-on` compares against: the rule's raised severity, or
+    /// the `--severity` override when one is given. The precision floor caps
+    /// the reported `severity`, not the gate, so an unmeasured rule still
+    /// fails a build when its rule fired at that level.
+    #[serde(skip)]
+    pub gate: Severity,
     pub file: String,
     pub line: u32,
     pub column: u32,
@@ -76,5 +82,58 @@ pub struct Finding {
 impl Finding {
     pub fn is_active(&self) -> bool {
         self.suppressed.is_none()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Finding, Severity, Suppression};
+
+    #[test]
+    fn every_severity_has_its_text_spelling() {
+        assert_eq!(Severity::Note.as_str(), "note");
+        assert_eq!(Severity::Warn.as_str(), "warn");
+        assert_eq!(Severity::Error.as_str(), "error");
+        assert!(Severity::Note < Severity::Warn);
+        assert!(Severity::Warn < Severity::Error);
+    }
+
+    #[test]
+    fn every_severity_has_its_sarif_level() {
+        assert_eq!(Severity::Note.sarif_level(), "note");
+        assert_eq!(Severity::Warn.sarif_level(), "warning");
+        assert_eq!(Severity::Error.sarif_level(), "error");
+    }
+
+    fn finding() -> Finding {
+        Finding {
+            rule: "RG01",
+            slug: "attacker-holds-privilege",
+            severity: Severity::Error,
+            raised: Severity::Error,
+            gate: Severity::Error,
+            file: "tests/poc.t.sol".to_string(),
+            line: 1,
+            column: 1,
+            suite: "Poc".to_string(),
+            tests: vec!["test_attack".to_string()],
+            message: "message".to_string(),
+            evidence: "evidence".to_string(),
+            help: "help",
+            suppressed: None,
+            ignored_suppression: None,
+            ignored_reason: None,
+        }
+    }
+
+    #[test]
+    fn a_finding_is_active_unless_it_has_a_suppression() {
+        assert!(finding().is_active());
+        let mut suppressed = finding();
+        suppressed.suppressed = Some(Suppression {
+            line: 1,
+            reason: "not reachable".to_string(),
+        });
+        assert!(!suppressed.is_active());
     }
 }

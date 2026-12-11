@@ -112,6 +112,16 @@ def main() -> int:
 
     binary = Path(args.binary).resolve()
     binary_sha = sha256(binary.read_bytes())
+    version_out = subprocess.run(
+        [str(binary), "--version"],
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout.strip()
+    # The manifest's recorded version must be the version the hashes were
+    # taken at, or `tests/golden.rs` normalises the running version to a
+    # different string and every hash mismatches.
+    tool_version = version_out.split()[-1]
     env = dict(os.environ)
     env["NO_COLOR"] = "1"
 
@@ -156,12 +166,15 @@ def main() -> int:
         "generator": "tests/golden/generate.py",
         "generated_from_commit": args.commit,
         "binary_sha256": binary_sha,
-        "tool_version": "1.4.0",
+        "tool_version": tool_version,
         "case_count": len(recorded),
         "cases": recorded,
     }
     path = Path(__file__).resolve().parent / "manifest.json"
-    path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+    # Write LF byte for byte. `Path.write_text` turns `\n` into `\r\n` on
+    # Windows, and the manifest is committed with LF (`.gitattributes`).
+    with open(path, "w", encoding="utf-8", newline="\n") as fh:
+        fh.write(json.dumps(manifest, indent=2) + "\n")
     print(f"wrote {path} with {len(recorded)} cases (binary sha256 {binary_sha})")
     return 0
 

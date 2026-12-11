@@ -1,5 +1,7 @@
 # realism-gate
 
+[![KhomDev/realism-gate MCP server](https://glama.ai/mcp/servers/KhomDev/realism-gate/badges/score.svg)](https://glama.ai/mcp/servers/KhomDev/realism-gate)
+
 **A writing and PoC-structure filter for Foundry, Solana and Move tests, plus an optional two-sided forge check. 1.0 also asks the other half of the question: does the proof prove what the report claims? It is not a validity oracle.**
 ![realism-gate demo](docs/assets/realism-gate-demo.gif)
 
@@ -37,7 +39,7 @@ makes. Each row is bound to evidence in the PoC and gets one of four statuses:
 <!-- BEGIN:example-claims -->
 
 ```text
-realism-gate 1.5.3  ·  1 file  ·  1 suite  ·  4 tests
+realism-gate 1.6.0  ·  1 file  ·  1 suite  ·  4 tests
 
 test/ShadowVault.t.sol
   note   RG03 deployer-is-attacker  test/ShadowVault.t.sol:57:26  ShadowVaultTest::test_healthyDistribution_shipsSurplus
@@ -178,7 +180,7 @@ The test deploys a vault and then drains it as admin, with `deal` writing the va
 <!-- BEGIN:example -->
 
 ```text
-realism-gate 1.5.3  ·  1 file  ·  1 suite  ·  1 test
+realism-gate 1.6.0  ·  1 file  ·  1 suite  ·  1 test
 
 test/VaultDrain.t.sol
   note   RG11 unpinned-fork  test/VaultDrain.t.sol:17:9  VaultDrainTest::test_attackerDrainsVault
@@ -252,7 +254,7 @@ Same rule ids, same output. Rust harnesses (solana-program-test, LiteSVM, Mollus
 <!-- BEGIN:example-rust -->
 
 ```text
-realism-gate 1.5.3  ·  1 file  ·  1 suite  ·  1 test
+realism-gate 1.6.0  ·  1 file  ·  1 suite  ·  1 test
 
 tests/vault_drain.rs
   note   RG11 unpinned-fork  tests/vault_drain.rs:21:15  vault_drain::test_attacker_drains_vault
@@ -304,7 +306,7 @@ shows why a rule exists and how it can be wrong.
 <!-- BEGIN:example-anchor -->
 
 ```text
-realism-gate 1.5.3  ·  1 file  ·  1 suite  ·  1 test
+realism-gate 1.6.0  ·  1 file  ·  1 suite  ·  1 test
 
 tests/vault-drain.ts
   note   RG11 unpinned-fork  tests/vault-drain.ts:13:21  vault::lets the attacker drain the vault
@@ -407,7 +409,7 @@ realism-gate explain RULE
 realism-gate init
 ```
 
-Exit status for `check`: `0` nothing at or above `--fail-on`, no claim is `CONTRADICTED`, and the binding is structured; `1` a finding is at or above `--fail-on`, **or** a claim is `CONTRADICTED`, **or** the claims were inferred; `2` the inputs could not be read. `--fail-on` does not suppress the claim failures, and `--no-fail-on-claims` is the documented escape hatch. `init-claims` exits `0` on a write and `2` on an error. `verify-fix` exits `0` when the PoC passed before the patch and failed after it, `1` when the bug did not reproduce or the PoC still passes, `2` when forge did not run the test or the project is unsafe to run. The full table is in [docs/claims.md](docs/claims.md#exit-codes).
+Exit status for `check`: `0` nothing at or above `--fail-on`, no claim is `CONTRADICTED`, and the binding is structured; `1` a finding is at or above `--fail-on`, **or** a claim is `CONTRADICTED`, **or** the claims were inferred; `2` the inputs could not be read. `--fail-on` compares each finding's raised severity (what the rule detected, or its `--severity` override), not the floor-capped level it prints, so an unmeasured rule that fired at `error` still fails `--fail-on error`. `--fail-on` does not suppress the claim failures, and `--no-fail-on-claims` is the documented escape hatch. `init-claims` exits `0` on a write and `2` on an error. `verify-fix` exits `0` when the PoC passed before the patch and failed after it, `1` when the bug did not reproduce or the PoC still passes, `2` when forge did not run the test or the project is unsafe to run. The full table is in [docs/claims.md](docs/claims.md#exit-codes).
 
 ## Limits
 

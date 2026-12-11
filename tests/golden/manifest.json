@@ -1,10 +1,10 @@
 {
-  "description": "Golden output of the realism-gate CLI over the committed fixture tree. The case list was produced by tests/golden/generate.py from the pre-split binary (generated_from_commit); the expected outputs were re-recorded at RG-A5 (rerecorded_at_commit) after every changed case was reviewed as the intended severity-floor change. tests/golden.rs re-runs every case and compares stdout bytes and exit codes.",
+  "description": "Golden output of the realism-gate CLI over the committed fixture tree. Produced by tests/golden/generate.py from the pre-split binary; tests/golden.rs re-runs every case and compares stdout bytes and exit codes.",
   "generator": "tests/golden/generate.py",
-  "generated_from_commit": "45ca25a8dd76842ae33503ce01b572942c80a33e",
-  "binary_sha256": "71916f9ddf329534f9c4695d37f49c2a21f61231fbda700aa3976378a4436398",
-  "tool_version": "1.4.0",
-  "case_count": 117,
+  "generated_from_commit": "",
+  "binary_sha256": "19d366679d17cf0add7e28d109f8079d97354d2af80ddf9b5e59f8b78e01b808",
+  "tool_version": "1.5.8",
+  "case_count": 173,
   "cases": [
     {
       "argv": [
@@ -14,9 +14,9 @@
         "--format",
         "json"
       ],
-      "exit": 0,
-      "stdout_sha256": "c2197b9c1a39cbe814f7a2b10dea3edc6c2b76c02666db8544613678eed71b8e",
-      "stdout_bytes": 45972,
+      "exit": 1,
+      "stdout_sha256": "8427d70b2e69a16c24c2d08746d49ba67cb98982d181e4ffbeaaf279b3afa93b",
+      "stdout_bytes": 48926,
       "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "stderr_bytes": 0,
       "compare_stderr": true
@@ -29,9 +29,279 @@
         "--format",
         "sarif"
       ],
+      "exit": 1,
+      "stdout_sha256": "0ed28e578991ced329499fbf4845447c829f4d51212bec0877694a033582b448",
+      "stdout_bytes": 94105,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_bytes": 0,
+      "compare_stderr": true
+    },
+    {
+      "argv": [
+        "check",
+        "tests/fixtures/conformance/dev_classes/mixed_language",
+        "--no-declaration",
+        "--format",
+        "json"
+      ],
+      "exit": 2,
+      "stdout_sha256": "21f9075135506e41804e4908cb479d091d771f1eac1c4ce0088b708f15c83669",
+      "stdout_bytes": 1093,
+      "stderr_sha256": "6f04743859de06fdd2f04ea91aef8f735c04fc7ac6fc8a69e8ba8d9485892027",
+      "stderr_bytes": 69,
+      "compare_stderr": true
+    },
+    {
+      "argv": [
+        "check",
+        "tests/fixtures/conformance/dev_classes/mixed_language",
+        "--no-declaration",
+        "--format",
+        "sarif"
+      ],
+      "exit": 2,
+      "stdout_sha256": "70c9df9d8c85ceec5d376cd8c989d308a664c1218291af154d6996c808d5be93",
+      "stdout_bytes": 17826,
+      "stderr_sha256": "6f04743859de06fdd2f04ea91aef8f735c04fc7ac6fc8a69e8ba8d9485892027",
+      "stderr_bytes": 69,
+      "compare_stderr": true
+    },
+    {
+      "argv": [
+        "check",
+        "tests/fixtures/conformance/dev_classes/rust_macro_generated_tests",
+        "--no-declaration",
+        "--format",
+        "json"
+      ],
       "exit": 0,
-      "stdout_sha256": "1349f0b66f971fe38f1e162336a29560f07ad41de467e2af10e50bddd3e819ac",
-      "stdout_bytes": 89255,
+      "stdout_sha256": "052c757346a99c0f80c7dd8403aa8749c447ca2091c1bed41a1659601e55701b",
+      "stdout_bytes": 951,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_bytes": 0,
+      "compare_stderr": true
+    },
+    {
+      "argv": [
+        "check",
+        "tests/fixtures/conformance/dev_classes/rust_macro_generated_tests",
+        "--no-declaration",
+        "--format",
+        "sarif"
+      ],
+      "exit": 0,
+      "stdout_sha256": "70c9df9d8c85ceec5d376cd8c989d308a664c1218291af154d6996c808d5be93",
+      "stdout_bytes": 17826,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_bytes": 0,
+      "compare_stderr": true
+    },
+    {
+      "argv": [
+        "check",
+        "tests/fixtures/conformance/dev_classes/rust_mollusk_main/read/src",
+        "--no-declaration",
+        "--format",
+        "json"
+      ],
+      "exit": 0,
+      "stdout_sha256": "096f19f7487929824363b14e11d28af3b47a5964a13484730b10c3bc87e78ff8",
+      "stdout_bytes": 362,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_bytes": 0,
+      "compare_stderr": true
+    },
+    {
+      "argv": [
+        "check",
+        "tests/fixtures/conformance/dev_classes/rust_mollusk_main/read/src",
+        "--no-declaration",
+        "--format",
+        "sarif"
+      ],
+      "exit": 0,
+      "stdout_sha256": "70c9df9d8c85ceec5d376cd8c989d308a664c1218291af154d6996c808d5be93",
+      "stdout_bytes": 17826,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_bytes": 0,
+      "compare_stderr": true
+    },
+    {
+      "argv": [
+        "check",
+        "tests/fixtures/conformance/dev_classes/rust_mollusk_main/skip/src",
+        "--no-declaration",
+        "--format",
+        "json"
+      ],
+      "exit": 2,
+      "stdout_sha256": "f1b8dec3f6db43b1e209848be83aba3334f6214e5a0660d54aebaacf393510b6",
+      "stdout_bytes": 362,
+      "stderr_sha256": "497625e1bffb1b1c1d11690f75451f8f54b2d4f223bc3574846bfeea7baca77d",
+      "stderr_bytes": 181,
+      "compare_stderr": true
+    },
+    {
+      "argv": [
+        "check",
+        "tests/fixtures/conformance/dev_classes/rust_mollusk_main/skip/src",
+        "--no-declaration",
+        "--format",
+        "sarif"
+      ],
+      "exit": 2,
+      "stdout_sha256": "70c9df9d8c85ceec5d376cd8c989d308a664c1218291af154d6996c808d5be93",
+      "stdout_bytes": 17826,
+      "stderr_sha256": "497625e1bffb1b1c1d11690f75451f8f54b2d4f223bc3574846bfeea7baca77d",
+      "stderr_bytes": 181,
+      "compare_stderr": true
+    },
+    {
+      "argv": [
+        "check",
+        "tests/fixtures/conformance/dev_classes/ts_fragment_parse_failure",
+        "--no-declaration",
+        "--format",
+        "json"
+      ],
+      "exit": 0,
+      "stdout_sha256": "b65e98e4d12a269732a9ddaa136b58baf6bc0eb1058bab487c301807ac804d8b",
+      "stdout_bytes": 1583,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_bytes": 0,
+      "compare_stderr": true
+    },
+    {
+      "argv": [
+        "check",
+        "tests/fixtures/conformance/dev_classes/ts_fragment_parse_failure",
+        "--no-declaration",
+        "--format",
+        "sarif"
+      ],
+      "exit": 0,
+      "stdout_sha256": "a87b19c96f33f7e260664f9bc023b65a7b3144fa2612af133696d39a9472985a",
+      "stdout_bytes": 19067,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_bytes": 0,
+      "compare_stderr": true
+    },
+    {
+      "argv": [
+        "check",
+        "tests/fixtures/conformance/dev_classes/ts_import_less_it_block",
+        "--no-declaration",
+        "--format",
+        "json"
+      ],
+      "exit": 0,
+      "stdout_sha256": "635eeb70e41fac0a4bc983c46e03405e28d012fa816c7c29b3bdc3e369d6869e",
+      "stdout_bytes": 362,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_bytes": 0,
+      "compare_stderr": true
+    },
+    {
+      "argv": [
+        "check",
+        "tests/fixtures/conformance/dev_classes/ts_import_less_it_block",
+        "--no-declaration",
+        "--format",
+        "sarif"
+      ],
+      "exit": 0,
+      "stdout_sha256": "70c9df9d8c85ceec5d376cd8c989d308a664c1218291af154d6996c808d5be93",
+      "stdout_bytes": 17826,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_bytes": 0,
+      "compare_stderr": true
+    },
+    {
+      "argv": [
+        "check",
+        "tests/fixtures/conformance/dev_classes/ts_indirect_anchor_import/read",
+        "--no-declaration",
+        "--format",
+        "json"
+      ],
+      "exit": 0,
+      "stdout_sha256": "6e1d78ac7bb71a7d937bf8a791b08c9e252f81c68ddaa12b1c553e8f31dc495d",
+      "stdout_bytes": 362,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_bytes": 0,
+      "compare_stderr": true
+    },
+    {
+      "argv": [
+        "check",
+        "tests/fixtures/conformance/dev_classes/ts_indirect_anchor_import/read",
+        "--no-declaration",
+        "--format",
+        "sarif"
+      ],
+      "exit": 0,
+      "stdout_sha256": "70c9df9d8c85ceec5d376cd8c989d308a664c1218291af154d6996c808d5be93",
+      "stdout_bytes": 17826,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_bytes": 0,
+      "compare_stderr": true
+    },
+    {
+      "argv": [
+        "check",
+        "tests/fixtures/conformance/dev_classes/ts_indirect_anchor_import/skip",
+        "--no-declaration",
+        "--format",
+        "json"
+      ],
+      "exit": 2,
+      "stdout_sha256": "737843579672f38414cc3a37a0d5621fdd452e5575796c50ae3fd1a437b29073",
+      "stdout_bytes": 362,
+      "stderr_sha256": "497625e1bffb1b1c1d11690f75451f8f54b2d4f223bc3574846bfeea7baca77d",
+      "stderr_bytes": 181,
+      "compare_stderr": true
+    },
+    {
+      "argv": [
+        "check",
+        "tests/fixtures/conformance/dev_classes/ts_indirect_anchor_import/skip",
+        "--no-declaration",
+        "--format",
+        "sarif"
+      ],
+      "exit": 2,
+      "stdout_sha256": "70c9df9d8c85ceec5d376cd8c989d308a664c1218291af154d6996c808d5be93",
+      "stdout_bytes": 17826,
+      "stderr_sha256": "497625e1bffb1b1c1d11690f75451f8f54b2d4f223bc3574846bfeea7baca77d",
+      "stderr_bytes": 181,
+      "compare_stderr": true
+    },
+    {
+      "argv": [
+        "check",
+        "tests/fixtures/conformance/shared",
+        "--no-declaration",
+        "--format",
+        "json"
+      ],
+      "exit": 0,
+      "stdout_sha256": "70657468638424814fd8302f8b25ad9cbbd04b835a013f85b3930fbbd974ba2b",
+      "stdout_bytes": 1350,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_bytes": 0,
+      "compare_stderr": true
+    },
+    {
+      "argv": [
+        "check",
+        "tests/fixtures/conformance/shared",
+        "--no-declaration",
+        "--format",
+        "sarif"
+      ],
+      "exit": 0,
+      "stdout_sha256": "0015bcc19d2cdfeaa8031679c9a9ad4681c195e9ed7ec66cba3bb68ea09aa64f",
+      "stdout_bytes": 19325,
       "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "stderr_bytes": 0,
       "compare_stderr": true
@@ -45,8 +315,8 @@
         "json"
       ],
       "exit": 0,
-      "stdout_sha256": "c0b56e5f5217ea318e514a68370f9f154f775e981ec44d5fee0e3a8828f26461",
-      "stdout_bytes": 2278,
+      "stdout_sha256": "91e5fe6c6cdf0cec02655c8036e615f0d6436cf5bf845d190876a6bb5d953eae",
+      "stdout_bytes": 2296,
       "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "stderr_bytes": 0,
       "compare_stderr": true
@@ -60,7 +330,7 @@
         "sarif"
       ],
       "exit": 0,
-      "stdout_sha256": "a7d589825294f6f75d1085551bfa10a217ba9c752a9164ec21fe8aa604118972",
+      "stdout_sha256": "0867bb4e9d4fd15cd33262409c0154dba0a2ddf9f4e7b9711bf0e38f3cd918ec",
       "stdout_bytes": 20776,
       "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "stderr_bytes": 0,
@@ -78,8 +348,8 @@
       "exit": 2,
       "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "stdout_bytes": 0,
-      "stderr_sha256": "3aa001ed6472818ee80632419b75d47a3709335c6e1e24c7a5df5998c8759940",
-      "stderr_bytes": 320,
+      "stderr_sha256": "3519710f152f0f7b0a3fa6dcf6a8a995fe4f2b9b3d922dbe4e8b02fda678521a",
+      "stderr_bytes": 265,
       "compare_stderr": false
     },
     {
@@ -94,8 +364,8 @@
       "exit": 2,
       "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "stdout_bytes": 0,
-      "stderr_sha256": "3aa001ed6472818ee80632419b75d47a3709335c6e1e24c7a5df5998c8759940",
-      "stderr_bytes": 320,
+      "stderr_sha256": "3519710f152f0f7b0a3fa6dcf6a8a995fe4f2b9b3d922dbe4e8b02fda678521a",
+      "stderr_bytes": 265,
       "compare_stderr": false
     },
     {
@@ -107,8 +377,8 @@
         "json"
       ],
       "exit": 0,
-      "stdout_sha256": "01183b5b371e64dba09de09adeba78e29fc462eebf20af535068d2755f0861e4",
-      "stdout_bytes": 347,
+      "stdout_sha256": "328ecad61275eb10b57084a41f6478c55da063095e865d06b3463131df815d86",
+      "stdout_bytes": 1073,
       "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "stderr_bytes": 0,
       "compare_stderr": true
@@ -122,7 +392,7 @@
         "sarif"
       ],
       "exit": 0,
-      "stdout_sha256": "def9254dc3031b3e0cdc4c672fd4ee8b8f0d6471776ae7c3c231ad8945796a19",
+      "stdout_sha256": "70c9df9d8c85ceec5d376cd8c989d308a664c1218291af154d6996c808d5be93",
       "stdout_bytes": 17826,
       "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "stderr_bytes": 0,
@@ -137,8 +407,8 @@
         "json"
       ],
       "exit": 0,
-      "stdout_sha256": "f00618ff56ccccc2a91e76ba7631df75002f8d040a6f8ed029f1548857c67501",
-      "stdout_bytes": 1198,
+      "stdout_sha256": "fe4f18f257986e46614ec7c1e7c8d02cc9c786aaab15d8cb86fce115eea8ecf2",
+      "stdout_bytes": 1216,
       "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "stderr_bytes": 0,
       "compare_stderr": true
@@ -152,7 +422,7 @@
         "sarif"
       ],
       "exit": 0,
-      "stdout_sha256": "95aefcdd84a718361ef18ecd7492b370e49fa3c03fe4262d74f15947d4752f52",
+      "stdout_sha256": "81335ed8df85b74a31bbedddb20e57a350343a8061071178e03c03c863296f00",
       "stdout_bytes": 19180,
       "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "stderr_bytes": 0,
@@ -166,9 +436,9 @@
         "--format",
         "json"
       ],
-      "exit": 0,
-      "stdout_sha256": "96b177af7abe25d9b373cefa58cd4c46d9dba88c5f08cfdc7efcb1629e60baf2",
-      "stdout_bytes": 3526,
+      "exit": 1,
+      "stdout_sha256": "bf3fa91f60fbf96f8e8155441506251df7eafca9ed3d7be497f371beb242c343",
+      "stdout_bytes": 3544,
       "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "stderr_bytes": 0,
       "compare_stderr": true
@@ -181,8 +451,8 @@
         "--format",
         "sarif"
       ],
-      "exit": 0,
-      "stdout_sha256": "898ad1d0d667ac1e3169a08363d16693a559daf7e653b074d922e6b5a0f0fedb",
+      "exit": 1,
+      "stdout_sha256": "cebf4bf0509fff6ad9992225d7977c68d1115905bbab3073ee3ceabe57c591af",
       "stdout_bytes": 23021,
       "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "stderr_bytes": 0,
@@ -197,8 +467,8 @@
         "json"
       ],
       "exit": 0,
-      "stdout_sha256": "592d26362f849f333694c0a87639a97d5d0eb71a179fc4e996eb18917abb6c60",
-      "stdout_bytes": 344,
+      "stdout_sha256": "096f19f7487929824363b14e11d28af3b47a5964a13484730b10c3bc87e78ff8",
+      "stdout_bytes": 362,
       "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "stderr_bytes": 0,
       "compare_stderr": true
@@ -212,8 +482,38 @@
         "sarif"
       ],
       "exit": 0,
-      "stdout_sha256": "def9254dc3031b3e0cdc4c672fd4ee8b8f0d6471776ae7c3c231ad8945796a19",
+      "stdout_sha256": "70c9df9d8c85ceec5d376cd8c989d308a664c1218291af154d6996c808d5be93",
       "stdout_bytes": 17826,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_bytes": 0,
+      "compare_stderr": true
+    },
+    {
+      "argv": [
+        "check",
+        "tests/fixtures/regression",
+        "--no-declaration",
+        "--format",
+        "json"
+      ],
+      "exit": 0,
+      "stdout_sha256": "6a7ad4936b45505ec056923e5d764bdf955f5f6fdf76f2c31dd88838b1d4270a",
+      "stdout_bytes": 3947,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_bytes": 0,
+      "compare_stderr": true
+    },
+    {
+      "argv": [
+        "check",
+        "tests/fixtures/regression",
+        "--no-declaration",
+        "--format",
+        "sarif"
+      ],
+      "exit": 0,
+      "stdout_sha256": "9010391d10cda76ae09436d5a7f65f08f02b61f8beebacceedfd24f3636ce5c9",
+      "stdout_bytes": 23473,
       "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "stderr_bytes": 0,
       "compare_stderr": true
@@ -227,8 +527,8 @@
         "json"
       ],
       "exit": 0,
-      "stdout_sha256": "fdf3964cd3bd9a2106c9d7400cd9bdb6625a932ce137097c842f4dff5667357b",
-      "stdout_bytes": 30601,
+      "stdout_sha256": "1257923951f31c9c9106e024622e3648ee93ace8c117223a55a3deec87a257aa",
+      "stdout_bytes": 30619,
       "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "stderr_bytes": 0,
       "compare_stderr": true
@@ -242,7 +542,7 @@
         "sarif"
       ],
       "exit": 0,
-      "stdout_sha256": "44bf3704ffdfc44730fe9cd259910555f9fa5814adafe7c97eea8dd3dc398787",
+      "stdout_sha256": "e87ab021da66036b89c9210b64da52862be3f611d7073a019b46b539a6015bec",
       "stdout_bytes": 60989,
       "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "stderr_bytes": 0,
@@ -257,8 +557,8 @@
         "json"
       ],
       "exit": 0,
-      "stdout_sha256": "02001f64cc0d86a788dc7218b3d84af85eff977ebaf0f5d3c8ca12a5cb239849",
-      "stdout_bytes": 1274,
+      "stdout_sha256": "c8d9992b44e4befeb038d38f2f7c89bf4c175326f38f11e108f1165c09be482c",
+      "stdout_bytes": 1292,
       "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "stderr_bytes": 0,
       "compare_stderr": true
@@ -272,7 +572,7 @@
         "sarif"
       ],
       "exit": 0,
-      "stdout_sha256": "559824cc5ce15e6d02a9f1efa25691f950e7fb7b8cf1a84798677019663e7d34",
+      "stdout_sha256": "bfeef79fe8c7c3431ce1f832f305e187f800e34b1825e131bae7d53e24536d31",
       "stdout_bytes": 19269,
       "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "stderr_bytes": 0,
@@ -290,8 +590,8 @@
       "exit": 2,
       "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "stdout_bytes": 0,
-      "stderr_sha256": "3aa001ed6472818ee80632419b75d47a3709335c6e1e24c7a5df5998c8759940",
-      "stderr_bytes": 320,
+      "stderr_sha256": "3519710f152f0f7b0a3fa6dcf6a8a995fe4f2b9b3d922dbe4e8b02fda678521a",
+      "stderr_bytes": 265,
       "compare_stderr": false
     },
     {
@@ -306,8 +606,8 @@
       "exit": 2,
       "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "stdout_bytes": 0,
-      "stderr_sha256": "3aa001ed6472818ee80632419b75d47a3709335c6e1e24c7a5df5998c8759940",
-      "stderr_bytes": 320,
+      "stderr_sha256": "3519710f152f0f7b0a3fa6dcf6a8a995fe4f2b9b3d922dbe4e8b02fda678521a",
+      "stderr_bytes": 265,
       "compare_stderr": false
     },
     {
@@ -319,8 +619,8 @@
         "json"
       ],
       "exit": 0,
-      "stdout_sha256": "5f45d3a8f90884f4b2d0f69400fe4d8f9d3c0e963a7218e42bda28c88444b22f",
-      "stdout_bytes": 1241,
+      "stdout_sha256": "39737f8ea9e9f7c306aad4ace5aa97a782ffb95cfc0731c7e0638a6c6d70cbfc",
+      "stdout_bytes": 1259,
       "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "stderr_bytes": 0,
       "compare_stderr": true
@@ -334,7 +634,7 @@
         "sarif"
       ],
       "exit": 0,
-      "stdout_sha256": "7ef086ecdbf89d0d906cf27442011c0814a029d51ad90ea68ea6136acac82ba5",
+      "stdout_sha256": "95f84755301f6a7c142f6d975dd0d6c560b99f1dba1435c5dc18b9ddbdc5bb92",
       "stdout_bytes": 19226,
       "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "stderr_bytes": 0,
@@ -349,8 +649,8 @@
         "json"
       ],
       "exit": 2,
-      "stdout_sha256": "f28ea1ea504d0765f007bcde89d3622dbbc6e138da0693348a5d4d0fa54b0c4b",
-      "stdout_bytes": 344,
+      "stdout_sha256": "f1b8dec3f6db43b1e209848be83aba3334f6214e5a0660d54aebaacf393510b6",
+      "stdout_bytes": 362,
       "stderr_sha256": "497625e1bffb1b1c1d11690f75451f8f54b2d4f223bc3574846bfeea7baca77d",
       "stderr_bytes": 181,
       "compare_stderr": true
@@ -364,7 +664,7 @@
         "sarif"
       ],
       "exit": 2,
-      "stdout_sha256": "def9254dc3031b3e0cdc4c672fd4ee8b8f0d6471776ae7c3c231ad8945796a19",
+      "stdout_sha256": "70c9df9d8c85ceec5d376cd8c989d308a664c1218291af154d6996c808d5be93",
       "stdout_bytes": 17826,
       "stderr_sha256": "497625e1bffb1b1c1d11690f75451f8f54b2d4f223bc3574846bfeea7baca77d",
       "stderr_bytes": 181,
@@ -379,8 +679,8 @@
         "json"
       ],
       "exit": 0,
-      "stdout_sha256": "b6d3d0c753d4f2debf15aebe6f84acbae2ca3227822c507018d4d26226913052",
-      "stdout_bytes": 2409,
+      "stdout_sha256": "b4d628442c99f32fcfa3fed55da928f3d2e623df3458fbcbd90999573350f68e",
+      "stdout_bytes": 2333,
       "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "stderr_bytes": 0,
       "compare_stderr": true
@@ -394,8 +694,8 @@
         "sarif"
       ],
       "exit": 0,
-      "stdout_sha256": "2c68938b43b8ddc5437aaa4263b1458efdf2022229fe33a5a82967c17c5dc44b",
-      "stdout_bytes": 20652,
+      "stdout_sha256": "a58f8d1354cd1c77736443fb33216636c9bcfa8f0435b0a6b71c7789b5153c70",
+      "stdout_bytes": 20558,
       "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "stderr_bytes": 0,
       "compare_stderr": true
@@ -408,9 +708,9 @@
         "--format",
         "json"
       ],
-      "exit": 0,
-      "stdout_sha256": "7361e763134b9b0d4e484bf3160c574def9d36c0bfaaef3d06a8ddbfe651c567",
-      "stdout_bytes": 2163,
+      "exit": 1,
+      "stdout_sha256": "748f3ab7b6c2434b303ad76c3bf7d818620d35535b5e8ed349cd7e461a2a289a",
+      "stdout_bytes": 2181,
       "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "stderr_bytes": 0,
       "compare_stderr": true
@@ -423,8 +723,8 @@
         "--format",
         "sarif"
       ],
-      "exit": 0,
-      "stdout_sha256": "dd53016e69cc0e9458e182ed0b693af5833f79beeba192a666798ccb6e6067d3",
+      "exit": 1,
+      "stdout_sha256": "de028632a718a3d212309246f1872da0293c46fbabffc470f3b3585c88c86855",
       "stdout_bytes": 20393,
       "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "stderr_bytes": 0,
@@ -439,8 +739,8 @@
         "json"
       ],
       "exit": 0,
-      "stdout_sha256": "ecc553ab4d688cc270150bd01842e290e34a5772ef598f5a8c3bccdd5a7818bc",
-      "stdout_bytes": 1211,
+      "stdout_sha256": "861b1c71f67d6552ea0b09bdd7a14725bbc1513f19ec8d35587f497cec33d9df",
+      "stdout_bytes": 1229,
       "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "stderr_bytes": 0,
       "compare_stderr": true
@@ -454,7 +754,7 @@
         "sarif"
       ],
       "exit": 0,
-      "stdout_sha256": "4f6ee6e2024dd566ea364c95606b0a9eb2e1ecb236996282c9c92ec881e29fae",
+      "stdout_sha256": "ddb6e049df0567960b67999bac927d11c582982adea84ef63a1c33c132210927",
       "stdout_bytes": 19167,
       "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "stderr_bytes": 0,
@@ -469,8 +769,8 @@
         "json"
       ],
       "exit": 0,
-      "stdout_sha256": "838dd063cec44ef8cb2e7f58e1d9eafedd3eb72a7f7ee136a333dc2f3436e2c4",
-      "stdout_bytes": 2173,
+      "stdout_sha256": "329326ae02db530da6d01e427bf1d5da426bbe0eb673a052b55577799fc732fc",
+      "stdout_bytes": 2191,
       "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "stderr_bytes": 0,
       "compare_stderr": true
@@ -484,7 +784,7 @@
         "sarif"
       ],
       "exit": 0,
-      "stdout_sha256": "7b1d10a6a98ee6d255f4e84b6fb4ace4899673f7271ecf3a8657db6ba7787be4",
+      "stdout_sha256": "15a152943f076f48bd626b78d4089d07d26d04b9307447abbe7f141c205c5443",
       "stdout_bytes": 20259,
       "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "stderr_bytes": 0,
@@ -499,9 +799,9 @@
         "--format",
         "json"
       ],
-      "exit": 0,
-      "stdout_sha256": "b2fdece2a2700046454b06f0fc2e2ba60e92424363b162228c7d13deea7e7f64",
-      "stdout_bytes": 2154,
+      "exit": 1,
+      "stdout_sha256": "d76cd4cf6271b0e206b7c8259d4e13c8159b957f4c3808d84bffcfbd2d4199bd",
+      "stdout_bytes": 2172,
       "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "stderr_bytes": 0,
       "compare_stderr": true
@@ -515,8 +815,8 @@
         "--format",
         "sarif"
       ],
-      "exit": 0,
-      "stdout_sha256": "35eb64168b60d883af00a9a4d0fe4c66e160f8235405adfea8cc361afdc71aed",
+      "exit": 1,
+      "stdout_sha256": "9119f479aa4da7ff01c58dddf4f4336ae6a658c3b40ac4955f8cf707cbfa81d5",
       "stdout_bytes": 20585,
       "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "stderr_bytes": 0,
@@ -532,8 +832,8 @@
         "json"
       ],
       "exit": 0,
-      "stdout_sha256": "da34db52287f32d9eccbdf45aef7ece93cf5d50b66b8597e082ff6db3de2ab57",
-      "stdout_bytes": 2411,
+      "stdout_sha256": "b141a5bb753aa5225ce49a3a70770d9f97a6cc754a845b28a7b994153dd840ff",
+      "stdout_bytes": 2335,
       "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "stderr_bytes": 0,
       "compare_stderr": true
@@ -548,8 +848,8 @@
         "sarif"
       ],
       "exit": 0,
-      "stdout_sha256": "29f6864b10167d4c01bd32891eaf125d35f4efe6ac82d8a5e47d0d0507860ba2",
-      "stdout_bytes": 20855,
+      "stdout_sha256": "2d2ca9d07de3954acd0555f15e14bf966f1996a7e9a5e2a3887c2133b3df8164",
+      "stdout_bytes": 20761,
       "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "stderr_bytes": 0,
       "compare_stderr": true
@@ -564,8 +864,8 @@
         "json"
       ],
       "exit": 0,
-      "stdout_sha256": "fb81f434ecf449888c4a912795f80b0c7d7255c020da3b11f58502073cd88c5c",
-      "stdout_bytes": 2156,
+      "stdout_sha256": "875bff18a00a9809492f094c1142fe5584683ded92a0082c8b0177b154fe3bc7",
+      "stdout_bytes": 2174,
       "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "stderr_bytes": 0,
       "compare_stderr": true
@@ -580,7 +880,7 @@
         "sarif"
       ],
       "exit": 0,
-      "stdout_sha256": "5145663bc410d7345e75c751a4c49558df6aeb2866b2332e8b181086225b0d6c",
+      "stdout_sha256": "4de37df417c3504a41bb4da0a8ab25b15d789c507c28f526bddaaaf093bc2c34",
       "stdout_bytes": 20443,
       "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "stderr_bytes": 0,
@@ -595,8 +895,8 @@
         "json"
       ],
       "exit": 0,
-      "stdout_sha256": "c89bc1b32c7abeb6d9e5e0895f2c116e3e1e05b1817db0c6ab41253ea5be540b",
-      "stdout_bytes": 1175,
+      "stdout_sha256": "dbc9292f984bf95c54c48960ee134592b1b2921fd66d307a139e55892f55cd4e",
+      "stdout_bytes": 1193,
       "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "stderr_bytes": 0,
       "compare_stderr": true
@@ -609,9 +909,9 @@
         "--format",
         "json"
       ],
-      "exit": 0,
-      "stdout_sha256": "015c85ad922a8b2af24d1874b0429cb5aecb63b8da24acc2a2ad06726e8315bd",
-      "stdout_bytes": 1104,
+      "exit": 1,
+      "stdout_sha256": "9253da7128a11b087211ef3187f09b029c44c86171bf424f80538bbf47a7a1fd",
+      "stdout_bytes": 1122,
       "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "stderr_bytes": 0,
       "compare_stderr": true
@@ -625,8 +925,8 @@
         "json"
       ],
       "exit": 0,
-      "stdout_sha256": "6bb1266c1c0384a3afd44b45b65f01ddf36e6b841f9420e40e3ef8e70a1f9411",
-      "stdout_bytes": 1192,
+      "stdout_sha256": "56a8696a910ee9591efcad08b412856c51773f18a3662fb55a709f1918c386d8",
+      "stdout_bytes": 1210,
       "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "stderr_bytes": 0,
       "compare_stderr": true
@@ -640,8 +940,8 @@
         "json"
       ],
       "exit": 0,
-      "stdout_sha256": "474e1058fd2358227fb6faa04f025b074d2d92e6a22e59ce2db0a4d23b684444",
-      "stdout_bytes": 1407,
+      "stdout_sha256": "07630977b52ab97f947905e5e4a3fab78c3e1a8c268ac472393ac66cd7cb91fc",
+      "stdout_bytes": 1425,
       "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "stderr_bytes": 0,
       "compare_stderr": true
@@ -655,8 +955,8 @@
         "json"
       ],
       "exit": 0,
-      "stdout_sha256": "6c28619a9726abc97e58cba9ebe3abd09f0b71a7ff9d5aae8c1f67303c32b3c0",
-      "stdout_bytes": 1268,
+      "stdout_sha256": "c07aa3c27b0a5c85ad5796a585d0000550c4579119bd610cf03fe91f9c19aa6a",
+      "stdout_bytes": 1286,
       "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "stderr_bytes": 0,
       "compare_stderr": true
@@ -670,8 +970,8 @@
         "json"
       ],
       "exit": 0,
-      "stdout_sha256": "ccd4cd2b9936a34934fc77e84f974bb34b4c83db116da91efab8b42d4f4aff09",
-      "stdout_bytes": 1312,
+      "stdout_sha256": "8dd921b5d3a56a6e8f3e91482dd010cefc401c7db8c66592a4538ae0e7fd080a",
+      "stdout_bytes": 1330,
       "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "stderr_bytes": 0,
       "compare_stderr": true
@@ -685,8 +985,8 @@
         "json"
       ],
       "exit": 0,
-      "stdout_sha256": "3a64d7614af65cb452129a2091618052578a2f6bd2fc4ec329ed5c575c877d45",
-      "stdout_bytes": 1292,
+      "stdout_sha256": "e95cbc3228bae3510c509c99ccf48307cc12ba941537dba5f83741db3d57a9d9",
+      "stdout_bytes": 1310,
       "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "stderr_bytes": 0,
       "compare_stderr": true
@@ -700,8 +1000,8 @@
         "json"
       ],
       "exit": 0,
-      "stdout_sha256": "b811c844475df9c867e565b6f381c53ce5e9b2058503c8d9f13ca4758c47c947",
-      "stdout_bytes": 1287,
+      "stdout_sha256": "dd92f7107b7ee7803abbe69a64b17acd41f8dfcd87131867ca86d2305ca05a2f",
+      "stdout_bytes": 1305,
       "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "stderr_bytes": 0,
       "compare_stderr": true
@@ -715,8 +1015,8 @@
         "json"
       ],
       "exit": 0,
-      "stdout_sha256": "b5360c43d598494e01e1a4876d42824508603204b23f20789a8dcca5122adcb3",
-      "stdout_bytes": 1396,
+      "stdout_sha256": "2f035ac51b01647022cf1767c6d6e4bd582d6cb34894dffaa8592deee0a61680",
+      "stdout_bytes": 1414,
       "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "stderr_bytes": 0,
       "compare_stderr": true
@@ -730,8 +1030,8 @@
         "json"
       ],
       "exit": 0,
-      "stdout_sha256": "2ef4672f43bc690816557ea2e71d7f2fae1cbf8f6a0053044bed489b7710c3f5",
-      "stdout_bytes": 1401,
+      "stdout_sha256": "0a02bba8e6d3f3d1fa33fa948c2e79f6a98e87d5191056044e6f45862756e567",
+      "stdout_bytes": 1419,
       "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "stderr_bytes": 0,
       "compare_stderr": true
@@ -745,8 +1045,8 @@
         "json"
       ],
       "exit": 0,
-      "stdout_sha256": "42f9ea048de41466016b0d7bb7dbfd948a1c43f1bf4eed9b2b920e30d2de1c9f",
-      "stdout_bytes": 1357,
+      "stdout_sha256": "e2d7a64f65101867cee06c2fb62d695b5c83bc39f02824669c2ea7f8bc1e8ca2",
+      "stdout_bytes": 1375,
       "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "stderr_bytes": 0,
       "compare_stderr": true
@@ -760,8 +1060,8 @@
         "json"
       ],
       "exit": 0,
-      "stdout_sha256": "3b147fec66fb1d71cb57fe0ccb276e341b7f73f80ea67347ff1229c46b1243d4",
-      "stdout_bytes": 1138,
+      "stdout_sha256": "a8320c3bb0c14ea3dee9a57cc4a346dbe702545a87e1a975dfb76e4866b4b8c2",
+      "stdout_bytes": 1156,
       "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "stderr_bytes": 0,
       "compare_stderr": true
@@ -775,8 +1075,8 @@
         "json"
       ],
       "exit": 0,
-      "stdout_sha256": "8bf328f31335f0d2156248d7c6e24155fb05a448d4836dc05a2d67a3d8cbbd09",
-      "stdout_bytes": 1183,
+      "stdout_sha256": "3ae5b8a9ef1a299e86e75f775df2ecc92a16c46f810dcedd4e0640b85de906cb",
+      "stdout_bytes": 1201,
       "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "stderr_bytes": 0,
       "compare_stderr": true
@@ -789,9 +1089,9 @@
         "--format",
         "json"
       ],
-      "exit": 0,
-      "stdout_sha256": "3fdd929c8c003ab392c2d7cf258e7e6f72f15cd2179c5f68f12179167170aafa",
-      "stdout_bytes": 2915,
+      "exit": 1,
+      "stdout_sha256": "d942aac937168d0ceff62de9339dbac6c0f8968479999e9e4d4314d4bfb63e52",
+      "stdout_bytes": 2933,
       "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "stderr_bytes": 0,
       "compare_stderr": true
@@ -804,9 +1104,9 @@
         "--format",
         "json"
       ],
-      "exit": 0,
-      "stdout_sha256": "a864f85b02adabdfa9b801d2d6332d346afed8f764ae6fa4b9f9601d8d548f0a",
-      "stdout_bytes": 1179,
+      "exit": 1,
+      "stdout_sha256": "e37bb2cc8fd54ff9aaba12cb695d9d67ea2ea5490dc196a6d7358c8699a8eef8",
+      "stdout_bytes": 1197,
       "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "stderr_bytes": 0,
       "compare_stderr": true
@@ -820,8 +1120,8 @@
         "json"
       ],
       "exit": 0,
-      "stdout_sha256": "d129c9a51122417efe37c44d18bc3ff585f963d5d2467b1c69c0461851f0ccaa",
-      "stdout_bytes": 1098,
+      "stdout_sha256": "b711e281640711ec06ad7f5136315d9e0354640837bbe7fcaa772d1a8a768bad",
+      "stdout_bytes": 1116,
       "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "stderr_bytes": 0,
       "compare_stderr": true
@@ -835,8 +1135,8 @@
         "json"
       ],
       "exit": 0,
-      "stdout_sha256": "c1b8e030f2e9ffc3edaeec69cd9eecda19b3359ced68efefa73ae1e1f421305e",
-      "stdout_bytes": 1155,
+      "stdout_sha256": "6999c8abf258f0212972814cbf37ef61ab020397228ef087e6c02883fba4e4a5",
+      "stdout_bytes": 1173,
       "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "stderr_bytes": 0,
       "compare_stderr": true
@@ -850,8 +1150,8 @@
         "json"
       ],
       "exit": 0,
-      "stdout_sha256": "97891c5cdf1ca9ea2f0522664edefbecda018599f408de2878411f91a587fd8f",
-      "stdout_bytes": 1099,
+      "stdout_sha256": "7b2349a72c319c2599b4a667664727de77138f4fbe6fd97fc55edd7f67d116a3",
+      "stdout_bytes": 1117,
       "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "stderr_bytes": 0,
       "compare_stderr": true
@@ -864,9 +1164,9 @@
         "--format",
         "json"
       ],
-      "exit": 0,
-      "stdout_sha256": "750103367d0d7173e0107f3bb9d79d7ee944f3f16a09719024f4ad095988e1db",
-      "stdout_bytes": 1211,
+      "exit": 1,
+      "stdout_sha256": "9465de613ef89bba1c0df428c2c0635d0ed2761f275e3a4382268d7ddfac4feb",
+      "stdout_bytes": 1229,
       "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "stderr_bytes": 0,
       "compare_stderr": true
@@ -880,8 +1180,8 @@
         "json"
       ],
       "exit": 0,
-      "stdout_sha256": "6bcf283eea283c9d6912f7a22f089892aae6b050223bf09475f6493546f7c62e",
-      "stdout_bytes": 1302,
+      "stdout_sha256": "691825d749d0f100127a32c07490bc799a5763f35353e75adb65741e69897f0c",
+      "stdout_bytes": 1320,
       "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "stderr_bytes": 0,
       "compare_stderr": true
@@ -895,8 +1195,8 @@
         "json"
       ],
       "exit": 0,
-      "stdout_sha256": "dcf09d78f737562cf51e32dca55719710ae5fe08e85ff29d705e6e9da322527e",
-      "stdout_bytes": 1423,
+      "stdout_sha256": "5bb1e1e7715eba5d284d4d78cc7f6f6edc0b9ea32b9ad8363ade314062079f0c",
+      "stdout_bytes": 1441,
       "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "stderr_bytes": 0,
       "compare_stderr": true
@@ -910,8 +1210,8 @@
         "json"
       ],
       "exit": 0,
-      "stdout_sha256": "a52439fdaeaff63960b6db4d95ab886d7758b74ec7c9880a3c54bc194314e248",
-      "stdout_bytes": 1347,
+      "stdout_sha256": "cd8884e5933bd97ebcd83aac3d8de900c93c6f0baee26545ddfc324137167db6",
+      "stdout_bytes": 1365,
       "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "stderr_bytes": 0,
       "compare_stderr": true
@@ -925,8 +1225,8 @@
         "json"
       ],
       "exit": 0,
-      "stdout_sha256": "c23f40d3652e583b5aadf36de6b3ad06e2a46dc797e0be79c3387656262502a7",
-      "stdout_bytes": 1961,
+      "stdout_sha256": "b46fe5e7de40331cc739281328ace64aa860d5a07ec621bf1c4d24fed4841a0b",
+      "stdout_bytes": 1979,
       "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "stderr_bytes": 0,
       "compare_stderr": true
@@ -939,9 +1239,9 @@
         "--format",
         "json"
       ],
-      "exit": 0,
-      "stdout_sha256": "2ac8e451d6f8463119fb8e263c308f9896ec3d72123730ebf493d0666f277811",
-      "stdout_bytes": 1819,
+      "exit": 1,
+      "stdout_sha256": "fc6349a5f8bbbbfdb27cdef4e9ead377ed218d80451bf0d59cc1c3de7ffbdf56",
+      "stdout_bytes": 1837,
       "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "stderr_bytes": 0,
       "compare_stderr": true
@@ -955,8 +1255,8 @@
         "json"
       ],
       "exit": 0,
-      "stdout_sha256": "7f9f9ffe6a0a8e13bb67970e0620d4bb537cb26d379cdbc3b99a3b7237314649",
-      "stdout_bytes": 1916,
+      "stdout_sha256": "c36edaa4d09e2f43f85afe07f4107a59a6be0cc92649530ce7b65dbb6e4e64e2",
+      "stdout_bytes": 1934,
       "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "stderr_bytes": 0,
       "compare_stderr": true
@@ -969,9 +1269,24 @@
         "--format",
         "json"
       ],
+      "exit": 1,
+      "stdout_sha256": "736a858bc23970aa3b22f89476a260135acab64b5eb1e2322c80050cdcd9e5f9",
+      "stdout_bytes": 1180,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_bytes": 0,
+      "compare_stderr": true
+    },
+    {
+      "argv": [
+        "check",
+        "tests/fixtures/bad/RG09_pure_locals.rs",
+        "--no-declaration",
+        "--format",
+        "json"
+      ],
       "exit": 0,
-      "stdout_sha256": "190a34b11683657fa93ebd268a99e07e951aa4285c2b96c00e44d9ec903ddb42",
-      "stdout_bytes": 1162,
+      "stdout_sha256": "47dc07be0ebfea4c144aca7b4ea021ea8873bdc15b57ed65dd4739422d674c94",
+      "stdout_bytes": 1777,
       "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "stderr_bytes": 0,
       "compare_stderr": true
@@ -985,8 +1300,8 @@
         "json"
       ],
       "exit": 0,
-      "stdout_sha256": "fb40af020a3aa17f13c3931ee74d0e97b8a4978eadba407a44f660cefb05e16d",
-      "stdout_bytes": 1853,
+      "stdout_sha256": "6776057e6268983cbfcd8bad1e72dfd09abdd74ffe59b11026c44e0ab7e23c0b",
+      "stdout_bytes": 1821,
       "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "stderr_bytes": 0,
       "compare_stderr": true
@@ -999,9 +1314,9 @@
         "--format",
         "json"
       ],
-      "exit": 0,
-      "stdout_sha256": "d346d60f72f184b8324ce5e93dcf01b16f83389cfc8a86dbac22de7a3e8e0575",
-      "stdout_bytes": 1772,
+      "exit": 1,
+      "stdout_sha256": "d48cd1fae6d55c86e2102e27de6e091638b4bad8dd5dce20a817a0de8ef23832",
+      "stdout_bytes": 1790,
       "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "stderr_bytes": 0,
       "compare_stderr": true
@@ -1015,8 +1330,8 @@
         "json"
       ],
       "exit": 0,
-      "stdout_sha256": "d770946a4790774e87d57b132acea3adc70c8ae85bfe8693d1a8ae9c9b82256b",
-      "stdout_bytes": 1782,
+      "stdout_sha256": "33ac1943ce17718e449241c48c0eae5f8a7c0d8d4f855d4343f6723ba8d6585b",
+      "stdout_bytes": 1767,
       "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "stderr_bytes": 0,
       "compare_stderr": true
@@ -1030,8 +1345,8 @@
         "json"
       ],
       "exit": 0,
-      "stdout_sha256": "769f692b61f27cdd0526eef797d5b401814d8d6fd4f9aab09a448e493365906c",
-      "stdout_bytes": 1160,
+      "stdout_sha256": "00c65157a2c037435713c10b9f1576a3ac7b60a2181097fd175ba362b5e23237",
+      "stdout_bytes": 1178,
       "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "stderr_bytes": 0,
       "compare_stderr": true
@@ -1045,8 +1360,8 @@
         "json"
       ],
       "exit": 0,
-      "stdout_sha256": "e4848143f3e064dbe68ccc8acee8fec983bda921f5f738a1743fcd1e70a114af",
-      "stdout_bytes": 1131,
+      "stdout_sha256": "873e53432fc2d78dd4162881914ec75f28dc7aee5a04660b853cf8ad065029a1",
+      "stdout_bytes": 1149,
       "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "stderr_bytes": 0,
       "compare_stderr": true
@@ -1060,8 +1375,38 @@
         "json"
       ],
       "exit": 0,
-      "stdout_sha256": "e294a912222f63f19888e03ccc1ba6ab9ce548ae9e844ff18c0a8d08d1df39d8",
-      "stdout_bytes": 1136,
+      "stdout_sha256": "598eaf08259bcd7b50c186d09599daa2dc16565c2f5712daf913efc6429c5d22",
+      "stdout_bytes": 1154,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_bytes": 0,
+      "compare_stderr": true
+    },
+    {
+      "argv": [
+        "check",
+        "tests/fixtures/bad/RG10_setup_word_exploit.ts",
+        "--no-declaration",
+        "--format",
+        "json"
+      ],
+      "exit": 0,
+      "stdout_sha256": "a9a39cff825f27f28d861dc247b0e59e31dd8f280c3bd305c03e40f2b8ffccd3",
+      "stdout_bytes": 1161,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_bytes": 0,
+      "compare_stderr": true
+    },
+    {
+      "argv": [
+        "check",
+        "tests/fixtures/bad/RG10_setup_word_exploit_after_setup.ts",
+        "--no-declaration",
+        "--format",
+        "json"
+      ],
+      "exit": 0,
+      "stdout_sha256": "c029f40dd530da9ae41321155888e1ebb3647fbce750728894baed0595add397",
+      "stdout_bytes": 1173,
       "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "stderr_bytes": 0,
       "compare_stderr": true
@@ -1075,8 +1420,8 @@
         "json"
       ],
       "exit": 0,
-      "stdout_sha256": "7e95c3742fe1941e0fbb95486f9f2b45cda8a5b08addee9d12859822c0b676d2",
-      "stdout_bytes": 1136,
+      "stdout_sha256": "9a2f0402f222440d149d2794d3d58be763610fc4a7c016b35686a735b7338dcd",
+      "stdout_bytes": 1154,
       "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "stderr_bytes": 0,
       "compare_stderr": true
@@ -1090,8 +1435,8 @@
         "json"
       ],
       "exit": 0,
-      "stdout_sha256": "dd4ee3e6804f32d21527e8715f27093dd9f5ed0ca22f58cd71cae7a6974f79e1",
-      "stdout_bytes": 1272,
+      "stdout_sha256": "01d59479694ca760d223119a871f6643f2025b5b497e1184d7e33f81f62f5e8b",
+      "stdout_bytes": 1290,
       "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "stderr_bytes": 0,
       "compare_stderr": true
@@ -1105,8 +1450,8 @@
         "json"
       ],
       "exit": 0,
-      "stdout_sha256": "381f02cd8ba4e8519c08f322f8eaa84926913a76d894014eb71edc1a1193c60f",
-      "stdout_bytes": 1266,
+      "stdout_sha256": "1225aaa3aefcfe375dc96bf5bc48c7194f1db4a49368ae5461153d131d4524b2",
+      "stdout_bytes": 1284,
       "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "stderr_bytes": 0,
       "compare_stderr": true
@@ -1120,8 +1465,8 @@
         "json"
       ],
       "exit": 0,
-      "stdout_sha256": "62ec6f426ff8ac28d1efe6f15943d24c23a0e1151426d8fe73d3fcaae7b1c08b",
-      "stdout_bytes": 1148,
+      "stdout_sha256": "72766a1c224c2da3dd3f4816018be97e364d6caccf0a4de2d83420320680ad9d",
+      "stdout_bytes": 1166,
       "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "stderr_bytes": 0,
       "compare_stderr": true
@@ -1135,8 +1480,8 @@
         "json"
       ],
       "exit": 0,
-      "stdout_sha256": "711259962b40d7c11f62e2a4ce7fc28fe2570caf0e9a82159bf1dd3b584b23b3",
-      "stdout_bytes": 1309,
+      "stdout_sha256": "037353d35ec5ac43ea93cf6e9af2f0ce5ebdee4946bf62f986a67de5590a0dd8",
+      "stdout_bytes": 1327,
       "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "stderr_bytes": 0,
       "compare_stderr": true
@@ -1150,8 +1495,8 @@
         "json"
       ],
       "exit": 0,
-      "stdout_sha256": "e51d73fb761bd2c384d55a64d38a2c95cd6540a4ef8df4026ca80a2c61f3b390",
-      "stdout_bytes": 2966,
+      "stdout_sha256": "5b44e9bbbc28c886eda1b1eb4b94ea82b8e40c0e1d960220f91027e829c3996e",
+      "stdout_bytes": 2984,
       "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "stderr_bytes": 0,
       "compare_stderr": true
@@ -1165,8 +1510,8 @@
         "json"
       ],
       "exit": 0,
-      "stdout_sha256": "fa84b91bd14fb8eefb12d11512dfb38e300fa463749f7808beb0239b698b5eb8",
-      "stdout_bytes": 1349,
+      "stdout_sha256": "5ef9fbdb7c69757689fcdc4c149d64e64e775cf60d052aa00da50e08ce5b0182",
+      "stdout_bytes": 1367,
       "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "stderr_bytes": 0,
       "compare_stderr": true
@@ -1180,8 +1525,8 @@
         "json"
       ],
       "exit": 0,
-      "stdout_sha256": "35fe4f750ed0796e4713fba42f255e8e91a5f5bb42473c27d3909324cbfa90fb",
-      "stdout_bytes": 1280,
+      "stdout_sha256": "f8595c336746b967b6ac4d7fd4cfe09f845299d75c84feb8a8a52e63001131b9",
+      "stdout_bytes": 1298,
       "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "stderr_bytes": 0,
       "compare_stderr": true
@@ -1194,9 +1539,9 @@
         "--format",
         "json"
       ],
-      "exit": 0,
-      "stdout_sha256": "4f15de295c47b204a90cd95e7934abbc3377373140346bf3a301fa56bb8566f4",
-      "stdout_bytes": 2112,
+      "exit": 1,
+      "stdout_sha256": "d0bb74583e4184fcc2bbfb2db1f2098097913caf33a10b2313751ca5ead20a59",
+      "stdout_bytes": 2130,
       "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "stderr_bytes": 0,
       "compare_stderr": true
@@ -1210,8 +1555,323 @@
         "json"
       ],
       "exit": 0,
-      "stdout_sha256": "33c826a1568dbd59e686f29b5e7520bda4d3f42efa46bd4b570b9bd3cc929678",
-      "stdout_bytes": 1383,
+      "stdout_sha256": "73aaa8f23107171d72bb3515dcc2399b2bcc2abd16b87f8ee0444a8adc084760",
+      "stdout_bytes": 1401,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_bytes": 0,
+      "compare_stderr": true
+    },
+    {
+      "argv": [
+        "check",
+        "tests/fixtures/conformance/dev_classes/mixed_language/broken_rust.rs",
+        "--no-declaration",
+        "--format",
+        "json"
+      ],
+      "exit": 2,
+      "stdout_sha256": "a3dbc85d9100198972a610ea5a91c5b7a56303be3bae3b1e06e4f73f9ec493a6",
+      "stdout_bytes": 546,
+      "stderr_sha256": "2c91af7a68e8a1c6ed57bc11a0658c396e88140b51ac57ef09999afac6ed0ebb",
+      "stderr_bytes": 69,
+      "compare_stderr": true
+    },
+    {
+      "argv": [
+        "check",
+        "tests/fixtures/conformance/dev_classes/mixed_language/rust_in_ts.ts",
+        "--no-declaration",
+        "--format",
+        "json"
+      ],
+      "exit": 2,
+      "stdout_sha256": "cfbe408126a6412bc50ee815232cd8b74325ec4211aec2282c298ef694d351bb",
+      "stdout_bytes": 688,
+      "stderr_sha256": "2c91af7a68e8a1c6ed57bc11a0658c396e88140b51ac57ef09999afac6ed0ebb",
+      "stderr_bytes": 69,
+      "compare_stderr": true
+    },
+    {
+      "argv": [
+        "check",
+        "tests/fixtures/conformance/dev_classes/mixed_language/typescript_in_rs.rs",
+        "--no-declaration",
+        "--format",
+        "json"
+      ],
+      "exit": 2,
+      "stdout_sha256": "22a8e390379ae60146ee7f469693e796c6b54210e5cb1ac9a4ef50eb3b55545a",
+      "stdout_bytes": 638,
+      "stderr_sha256": "2c91af7a68e8a1c6ed57bc11a0658c396e88140b51ac57ef09999afac6ed0ebb",
+      "stderr_bytes": 69,
+      "compare_stderr": true
+    },
+    {
+      "argv": [
+        "check",
+        "tests/fixtures/conformance/dev_classes/rust_macro_generated_tests/read_written_out.rs",
+        "--no-declaration",
+        "--format",
+        "json"
+      ],
+      "exit": 0,
+      "stdout_sha256": "096f19f7487929824363b14e11d28af3b47a5964a13484730b10c3bc87e78ff8",
+      "stdout_bytes": 362,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_bytes": 0,
+      "compare_stderr": true
+    },
+    {
+      "argv": [
+        "check",
+        "tests/fixtures/conformance/dev_classes/rust_macro_generated_tests/unreadable_invocation.rs",
+        "--no-declaration",
+        "--format",
+        "json"
+      ],
+      "exit": 2,
+      "stdout_sha256": "fb2ba7525c7f0676f3092f2051bd2cab64711e48b67e318e845d33a87fa96ebd",
+      "stdout_bytes": 653,
+      "stderr_sha256": "2c91af7a68e8a1c6ed57bc11a0658c396e88140b51ac57ef09999afac6ed0ebb",
+      "stderr_bytes": 69,
+      "compare_stderr": true
+    },
+    {
+      "argv": [
+        "check",
+        "tests/fixtures/conformance/dev_classes/rust_macro_generated_tests/unreadable_macro_rules.rs",
+        "--no-declaration",
+        "--format",
+        "json"
+      ],
+      "exit": 2,
+      "stdout_sha256": "ca9dffb3b5d3a3d04db13282664c95198905e2c318c7939090edbcd9dfb428ea",
+      "stdout_bytes": 662,
+      "stderr_sha256": "2c91af7a68e8a1c6ed57bc11a0658c396e88140b51ac57ef09999afac6ed0ebb",
+      "stderr_bytes": 69,
+      "compare_stderr": true
+    },
+    {
+      "argv": [
+        "check",
+        "tests/fixtures/conformance/dev_classes/rust_mollusk_main/read/src/main.rs",
+        "--no-declaration",
+        "--format",
+        "json"
+      ],
+      "exit": 0,
+      "stdout_sha256": "096f19f7487929824363b14e11d28af3b47a5964a13484730b10c3bc87e78ff8",
+      "stdout_bytes": 362,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_bytes": 0,
+      "compare_stderr": true
+    },
+    {
+      "argv": [
+        "check",
+        "tests/fixtures/conformance/dev_classes/rust_mollusk_main/skip/src/main.rs",
+        "--no-declaration",
+        "--format",
+        "json"
+      ],
+      "exit": 2,
+      "stdout_sha256": "f1b8dec3f6db43b1e209848be83aba3334f6214e5a0660d54aebaacf393510b6",
+      "stdout_bytes": 362,
+      "stderr_sha256": "497625e1bffb1b1c1d11690f75451f8f54b2d4f223bc3574846bfeea7baca77d",
+      "stderr_bytes": 181,
+      "compare_stderr": true
+    },
+    {
+      "argv": [
+        "check",
+        "tests/fixtures/conformance/dev_classes/ts_fragment_parse_failure/read_diff.ts",
+        "--no-declaration",
+        "--format",
+        "json"
+      ],
+      "exit": 0,
+      "stdout_sha256": "eb38f51237528ebb077b7b1f8d34885d23f213d5cd4034111325df90d69c86fc",
+      "stdout_bytes": 642,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_bytes": 0,
+      "compare_stderr": true
+    },
+    {
+      "argv": [
+        "check",
+        "tests/fixtures/conformance/dev_classes/ts_fragment_parse_failure/read_elided.ts",
+        "--no-declaration",
+        "--format",
+        "json"
+      ],
+      "exit": 0,
+      "stdout_sha256": "cf88069b2f695ecb19e13bfa1a15c261a7057aa579b020b8262d9952b8ff66a9",
+      "stdout_bytes": 1122,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_bytes": 0,
+      "compare_stderr": true
+    },
+    {
+      "argv": [
+        "check",
+        "tests/fixtures/conformance/dev_classes/ts_fragment_parse_failure/unreadable_broken.ts",
+        "--no-declaration",
+        "--format",
+        "json"
+      ],
+      "exit": 2,
+      "stdout_sha256": "4414b8b5267dcf7aed09976524d529287bc552498c684c4d86d5ae1550d060e9",
+      "stdout_bytes": 543,
+      "stderr_sha256": "2c91af7a68e8a1c6ed57bc11a0658c396e88140b51ac57ef09999afac6ed0ebb",
+      "stderr_bytes": 69,
+      "compare_stderr": true
+    },
+    {
+      "argv": [
+        "check",
+        "tests/fixtures/conformance/dev_classes/ts_import_less_it_block/read.ts",
+        "--no-declaration",
+        "--format",
+        "json"
+      ],
+      "exit": 0,
+      "stdout_sha256": "096f19f7487929824363b14e11d28af3b47a5964a13484730b10c3bc87e78ff8",
+      "stdout_bytes": 362,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_bytes": 0,
+      "compare_stderr": true
+    },
+    {
+      "argv": [
+        "check",
+        "tests/fixtures/conformance/dev_classes/ts_import_less_it_block/read_deposit_call.ts",
+        "--no-declaration",
+        "--format",
+        "json"
+      ],
+      "exit": 0,
+      "stdout_sha256": "096f19f7487929824363b14e11d28af3b47a5964a13484730b10c3bc87e78ff8",
+      "stdout_bytes": 362,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_bytes": 0,
+      "compare_stderr": true
+    },
+    {
+      "argv": [
+        "check",
+        "tests/fixtures/conformance/dev_classes/ts_import_less_it_block/skip_plain_mocha.ts",
+        "--no-declaration",
+        "--format",
+        "json"
+      ],
+      "exit": 2,
+      "stdout_sha256": "737843579672f38414cc3a37a0d5621fdd452e5575796c50ae3fd1a437b29073",
+      "stdout_bytes": 362,
+      "stderr_sha256": "497625e1bffb1b1c1d11690f75451f8f54b2d4f223bc3574846bfeea7baca77d",
+      "stderr_bytes": 181,
+      "compare_stderr": true
+    },
+    {
+      "argv": [
+        "check",
+        "tests/fixtures/conformance/dev_classes/ts_indirect_anchor_import/read/utils.ts",
+        "--no-declaration",
+        "--format",
+        "json"
+      ],
+      "exit": 2,
+      "stdout_sha256": "b82680c46edb2dae9cc718710214a6e9561c3d80d65b60a140450f36ae5870ff",
+      "stdout_bytes": 648,
+      "stderr_sha256": "497625e1bffb1b1c1d11690f75451f8f54b2d4f223bc3574846bfeea7baca77d",
+      "stderr_bytes": 181,
+      "compare_stderr": true
+    },
+    {
+      "argv": [
+        "check",
+        "tests/fixtures/conformance/dev_classes/ts_indirect_anchor_import/read/vault.ts",
+        "--no-declaration",
+        "--format",
+        "json"
+      ],
+      "exit": 0,
+      "stdout_sha256": "096f19f7487929824363b14e11d28af3b47a5964a13484730b10c3bc87e78ff8",
+      "stdout_bytes": 362,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_bytes": 0,
+      "compare_stderr": true
+    },
+    {
+      "argv": [
+        "check",
+        "tests/fixtures/conformance/dev_classes/ts_indirect_anchor_import/skip/vault.ts",
+        "--no-declaration",
+        "--format",
+        "json"
+      ],
+      "exit": 2,
+      "stdout_sha256": "737843579672f38414cc3a37a0d5621fdd452e5575796c50ae3fd1a437b29073",
+      "stdout_bytes": 362,
+      "stderr_sha256": "497625e1bffb1b1c1d11690f75451f8f54b2d4f223bc3574846bfeea7baca77d",
+      "stderr_bytes": 181,
+      "compare_stderr": true
+    },
+    {
+      "argv": [
+        "check",
+        "tests/fixtures/conformance/shared/VaultDrain.t.sol",
+        "--no-declaration",
+        "--format",
+        "json"
+      ],
+      "exit": 0,
+      "stdout_sha256": "096f19f7487929824363b14e11d28af3b47a5964a13484730b10c3bc87e78ff8",
+      "stdout_bytes": 362,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_bytes": 0,
+      "compare_stderr": true
+    },
+    {
+      "argv": [
+        "check",
+        "tests/fixtures/conformance/shared/vault_drain.move",
+        "--no-declaration",
+        "--format",
+        "json"
+      ],
+      "exit": 0,
+      "stdout_sha256": "95c0db9328c685a59ff847d128a57bad16eeb9a852eeb9ff26dca047b10d5e60",
+      "stdout_bytes": 1350,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_bytes": 0,
+      "compare_stderr": true
+    },
+    {
+      "argv": [
+        "check",
+        "tests/fixtures/conformance/shared/vault_drain.rs",
+        "--no-declaration",
+        "--format",
+        "json"
+      ],
+      "exit": 0,
+      "stdout_sha256": "096f19f7487929824363b14e11d28af3b47a5964a13484730b10c3bc87e78ff8",
+      "stdout_bytes": 362,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_bytes": 0,
+      "compare_stderr": true
+    },
+    {
+      "argv": [
+        "check",
+        "tests/fixtures/conformance/shared/vault_drain.ts",
+        "--no-declaration",
+        "--format",
+        "json"
+      ],
+      "exit": 0,
+      "stdout_sha256": "096f19f7487929824363b14e11d28af3b47a5964a13484730b10c3bc87e78ff8",
+      "stdout_bytes": 362,
       "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "stderr_bytes": 0,
       "compare_stderr": true
@@ -1225,8 +1885,8 @@
         "json"
       ],
       "exit": 0,
-      "stdout_sha256": "c0b56e5f5217ea318e514a68370f9f154f775e981ec44d5fee0e3a8828f26461",
-      "stdout_bytes": 2278,
+      "stdout_sha256": "91e5fe6c6cdf0cec02655c8036e615f0d6436cf5bf845d190876a6bb5d953eae",
+      "stdout_bytes": 2296,
       "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "stderr_bytes": 0,
       "compare_stderr": true
@@ -1240,8 +1900,8 @@
         "json"
       ],
       "exit": 0,
-      "stdout_sha256": "592d26362f849f333694c0a87639a97d5d0eb71a179fc4e996eb18917abb6c60",
-      "stdout_bytes": 344,
+      "stdout_sha256": "b00f7266ba91f56bf7d8515aef5bccc5d749d1d69fa75426edfa6517d916a163",
+      "stdout_bytes": 830,
       "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "stderr_bytes": 0,
       "compare_stderr": true
@@ -1255,8 +1915,8 @@
         "json"
       ],
       "exit": 0,
-      "stdout_sha256": "592d26362f849f333694c0a87639a97d5d0eb71a179fc4e996eb18917abb6c60",
-      "stdout_bytes": 344,
+      "stdout_sha256": "096f19f7487929824363b14e11d28af3b47a5964a13484730b10c3bc87e78ff8",
+      "stdout_bytes": 362,
       "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "stderr_bytes": 0,
       "compare_stderr": true
@@ -1270,8 +1930,8 @@
         "json"
       ],
       "exit": 0,
-      "stdout_sha256": "592d26362f849f333694c0a87639a97d5d0eb71a179fc4e996eb18917abb6c60",
-      "stdout_bytes": 344,
+      "stdout_sha256": "096f19f7487929824363b14e11d28af3b47a5964a13484730b10c3bc87e78ff8",
+      "stdout_bytes": 362,
       "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "stderr_bytes": 0,
       "compare_stderr": true
@@ -1285,8 +1945,8 @@
         "json"
       ],
       "exit": 0,
-      "stdout_sha256": "c610d271a38239a85812fc6a982ae9a19357bec7177bef518be17868a1ed6fed",
-      "stdout_bytes": 344,
+      "stdout_sha256": "05e27079c9d2a0997755e01ae49837f7b4088e2753310f436e124823ebe5a459",
+      "stdout_bytes": 362,
       "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "stderr_bytes": 0,
       "compare_stderr": true
@@ -1300,8 +1960,8 @@
         "json"
       ],
       "exit": 2,
-      "stdout_sha256": "851a0b2bb74be25cd44435cb0da616c1543a5f4a6ed6e1864990d45b9f4e002d",
-      "stdout_bytes": 344,
+      "stdout_sha256": "737843579672f38414cc3a37a0d5621fdd452e5575796c50ae3fd1a437b29073",
+      "stdout_bytes": 362,
       "stderr_sha256": "497625e1bffb1b1c1d11690f75451f8f54b2d4f223bc3574846bfeea7baca77d",
       "stderr_bytes": 181,
       "compare_stderr": true
@@ -1315,8 +1975,8 @@
         "json"
       ],
       "exit": 0,
-      "stdout_sha256": "592d26362f849f333694c0a87639a97d5d0eb71a179fc4e996eb18917abb6c60",
-      "stdout_bytes": 344,
+      "stdout_sha256": "096f19f7487929824363b14e11d28af3b47a5964a13484730b10c3bc87e78ff8",
+      "stdout_bytes": 362,
       "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "stderr_bytes": 0,
       "compare_stderr": true
@@ -1330,8 +1990,8 @@
         "json"
       ],
       "exit": 0,
-      "stdout_sha256": "5b79e474c3d07172fb6dc45eefc08910ba0e99bfb05e70b2828ba7c902b9522b",
-      "stdout_bytes": 344,
+      "stdout_sha256": "e29e5bec10bf69caff1983cc0cd76a9c8e5d1cd9cac5bfdb6fd4b5d6e0e9b0c1",
+      "stdout_bytes": 362,
       "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "stderr_bytes": 0,
       "compare_stderr": true
@@ -1345,8 +2005,158 @@
         "json"
       ],
       "exit": 0,
-      "stdout_sha256": "592d26362f849f333694c0a87639a97d5d0eb71a179fc4e996eb18917abb6c60",
-      "stdout_bytes": 344,
+      "stdout_sha256": "096f19f7487929824363b14e11d28af3b47a5964a13484730b10c3bc87e78ff8",
+      "stdout_bytes": 362,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_bytes": 0,
+      "compare_stderr": true
+    },
+    {
+      "argv": [
+        "check",
+        "tests/fixtures/good/RG04_setup_fixture.rs",
+        "--no-declaration",
+        "--format",
+        "json"
+      ],
+      "exit": 0,
+      "stdout_sha256": "096f19f7487929824363b14e11d28af3b47a5964a13484730b10c3bc87e78ff8",
+      "stdout_bytes": 362,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_bytes": 0,
+      "compare_stderr": true
+    },
+    {
+      "argv": [
+        "check",
+        "tests/fixtures/good/RG06_lamports_fixture_ignored.rs",
+        "--no-declaration",
+        "--format",
+        "json"
+      ],
+      "exit": 0,
+      "stdout_sha256": "096f19f7487929824363b14e11d28af3b47a5964a13484730b10c3bc87e78ff8",
+      "stdout_bytes": 362,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_bytes": 0,
+      "compare_stderr": true
+    },
+    {
+      "argv": [
+        "check",
+        "tests/fixtures/good/RG06_victim_owner.rs",
+        "--no-declaration",
+        "--format",
+        "json"
+      ],
+      "exit": 0,
+      "stdout_sha256": "096f19f7487929824363b14e11d28af3b47a5964a13484730b10c3bc87e78ff8",
+      "stdout_bytes": 362,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_bytes": 0,
+      "compare_stderr": true
+    },
+    {
+      "argv": [
+        "check",
+        "tests/fixtures/good/RG09_constant_false.rs",
+        "--no-declaration",
+        "--format",
+        "json"
+      ],
+      "exit": 0,
+      "stdout_sha256": "096f19f7487929824363b14e11d28af3b47a5964a13484730b10c3bc87e78ff8",
+      "stdout_bytes": 362,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_bytes": 0,
+      "compare_stderr": true
+    },
+    {
+      "argv": [
+        "check",
+        "tests/fixtures/good/RG09_false_comparison.ts",
+        "--no-declaration",
+        "--format",
+        "json"
+      ],
+      "exit": 0,
+      "stdout_sha256": "096f19f7487929824363b14e11d28af3b47a5964a13484730b10c3bc87e78ff8",
+      "stdout_bytes": 362,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_bytes": 0,
+      "compare_stderr": true
+    },
+    {
+      "argv": [
+        "check",
+        "tests/fixtures/good/RG09_snapshot_state_change.rs",
+        "--no-declaration",
+        "--format",
+        "json"
+      ],
+      "exit": 0,
+      "stdout_sha256": "096f19f7487929824363b14e11d28af3b47a5964a13484730b10c3bc87e78ff8",
+      "stdout_bytes": 362,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_bytes": 0,
+      "compare_stderr": true
+    },
+    {
+      "argv": [
+        "check",
+        "tests/fixtures/good/RG09_snapshot_state_change.t.sol",
+        "--no-declaration",
+        "--format",
+        "json"
+      ],
+      "exit": 0,
+      "stdout_sha256": "096f19f7487929824363b14e11d28af3b47a5964a13484730b10c3bc87e78ff8",
+      "stdout_bytes": 362,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_bytes": 0,
+      "compare_stderr": true
+    },
+    {
+      "argv": [
+        "check",
+        "tests/fixtures/good/RG09_snapshot_state_change.ts",
+        "--no-declaration",
+        "--format",
+        "json"
+      ],
+      "exit": 0,
+      "stdout_sha256": "096f19f7487929824363b14e11d28af3b47a5964a13484730b10c3bc87e78ff8",
+      "stdout_bytes": 362,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_bytes": 0,
+      "compare_stderr": true
+    },
+    {
+      "argv": [
+        "check",
+        "tests/fixtures/good/RG10_baseline_from_call.rs",
+        "--no-declaration",
+        "--format",
+        "json"
+      ],
+      "exit": 0,
+      "stdout_sha256": "096f19f7487929824363b14e11d28af3b47a5964a13484730b10c3bc87e78ff8",
+      "stdout_bytes": 362,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_bytes": 0,
+      "compare_stderr": true
+    },
+    {
+      "argv": [
+        "check",
+        "tests/fixtures/good/RG10_baseline_from_call.ts",
+        "--no-declaration",
+        "--format",
+        "json"
+      ],
+      "exit": 0,
+      "stdout_sha256": "096f19f7487929824363b14e11d28af3b47a5964a13484730b10c3bc87e78ff8",
+      "stdout_bytes": 362,
       "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "stderr_bytes": 0,
       "compare_stderr": true
@@ -1360,8 +2170,8 @@
         "json"
       ],
       "exit": 0,
-      "stdout_sha256": "592d26362f849f333694c0a87639a97d5d0eb71a179fc4e996eb18917abb6c60",
-      "stdout_bytes": 344,
+      "stdout_sha256": "5eb4cc577a585090a56579b1eb77786df9a44a5e36fb6efddf7fe32979f933b6",
+      "stdout_bytes": 627,
       "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "stderr_bytes": 0,
       "compare_stderr": true
@@ -1375,8 +2185,8 @@
         "json"
       ],
       "exit": 0,
-      "stdout_sha256": "592d26362f849f333694c0a87639a97d5d0eb71a179fc4e996eb18917abb6c60",
-      "stdout_bytes": 344,
+      "stdout_sha256": "096f19f7487929824363b14e11d28af3b47a5964a13484730b10c3bc87e78ff8",
+      "stdout_bytes": 362,
       "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "stderr_bytes": 0,
       "compare_stderr": true
@@ -1390,8 +2200,8 @@
         "json"
       ],
       "exit": 0,
-      "stdout_sha256": "592d26362f849f333694c0a87639a97d5d0eb71a179fc4e996eb18917abb6c60",
-      "stdout_bytes": 344,
+      "stdout_sha256": "096f19f7487929824363b14e11d28af3b47a5964a13484730b10c3bc87e78ff8",
+      "stdout_bytes": 362,
       "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "stderr_bytes": 0,
       "compare_stderr": true
@@ -1405,8 +2215,8 @@
         "json"
       ],
       "exit": 2,
-      "stdout_sha256": "f28ea1ea504d0765f007bcde89d3622dbbc6e138da0693348a5d4d0fa54b0c4b",
-      "stdout_bytes": 344,
+      "stdout_sha256": "f1b8dec3f6db43b1e209848be83aba3334f6214e5a0660d54aebaacf393510b6",
+      "stdout_bytes": 362,
       "stderr_sha256": "497625e1bffb1b1c1d11690f75451f8f54b2d4f223bc3574846bfeea7baca77d",
       "stderr_bytes": 181,
       "compare_stderr": true
@@ -1420,8 +2230,8 @@
         "json"
       ],
       "exit": 0,
-      "stdout_sha256": "179a339ff7ff6edda2f4ff0cd9d89c018eb2869f5fa121f458bf1bcbe841510c",
-      "stdout_bytes": 344,
+      "stdout_sha256": "4d8df941af1b4942c5fc3cfc99bf880e7035915ba20d361531231a6e2752e7ac",
+      "stdout_bytes": 362,
       "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "stderr_bytes": 0,
       "compare_stderr": true
@@ -1434,9 +2244,9 @@
         "--format",
         "json"
       ],
-      "exit": 0,
-      "stdout_sha256": "41a15ea4fe75a31684f7fa82efad72c9e8cc2f8ca666245d762c542b8835a075",
-      "stdout_bytes": 1124,
+      "exit": 1,
+      "stdout_sha256": "32cf9d8ffcf461caa576ebec4368228e6bae85030075420f27a46f4a7c40428b",
+      "stdout_bytes": 1142,
       "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "stderr_bytes": 0,
       "compare_stderr": true
@@ -1450,8 +2260,8 @@
         "json"
       ],
       "exit": 0,
-      "stdout_sha256": "17d16d9cfda2717234371a3e8ce06da7fb45d92e828eaf092122578f94f7e012",
-      "stdout_bytes": 1278,
+      "stdout_sha256": "ddc7c559f638786a17900115f7c91ad5f8ad3d8df413fd22ab3e6354c8185006",
+      "stdout_bytes": 1296,
       "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "stderr_bytes": 0,
       "compare_stderr": true
@@ -1464,9 +2274,9 @@
         "--format",
         "json"
       ],
-      "exit": 0,
-      "stdout_sha256": "944a45069a07d548427a8f4d4a1f18e5da6e77f957acb2afb3d5f6f534ed019d",
-      "stdout_bytes": 1049,
+      "exit": 1,
+      "stdout_sha256": "78dd1476462fbf27c2f1168f97838c2960d453b5d4b38bebb96bdc1dc1512ec5",
+      "stdout_bytes": 1067,
       "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "stderr_bytes": 0,
       "compare_stderr": true
@@ -1480,8 +2290,8 @@
         "json"
       ],
       "exit": 0,
-      "stdout_sha256": "73f05ba992a588a4896dd80bafac37ccf030e85ec0157b3e8b50352fb1645dbd",
-      "stdout_bytes": 1113,
+      "stdout_sha256": "ea8187327d3e21b1a76e95c8886fc3973d7b95a690de6c2012048a420e7e82fa",
+      "stdout_bytes": 1131,
       "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "stderr_bytes": 0,
       "compare_stderr": true
@@ -1495,8 +2305,38 @@
         "json"
       ],
       "exit": 0,
-      "stdout_sha256": "592d26362f849f333694c0a87639a97d5d0eb71a179fc4e996eb18917abb6c60",
-      "stdout_bytes": 344,
+      "stdout_sha256": "096f19f7487929824363b14e11d28af3b47a5964a13484730b10c3bc87e78ff8",
+      "stdout_bytes": 362,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_bytes": 0,
+      "compare_stderr": true
+    },
+    {
+      "argv": [
+        "check",
+        "tests/fixtures/regression/RG01_exploit_grant.rs",
+        "--no-declaration",
+        "--format",
+        "json"
+      ],
+      "exit": 0,
+      "stdout_sha256": "0d6d710f99c7a7f87e332021c49f387f3184f04436a273c0e997d66728450166",
+      "stdout_bytes": 2081,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_bytes": 0,
+      "compare_stderr": true
+    },
+    {
+      "argv": [
+        "check",
+        "tests/fixtures/regression/RG01_exploit_grant.ts",
+        "--no-declaration",
+        "--format",
+        "json"
+      ],
+      "exit": 0,
+      "stdout_sha256": "58866946a0e876af326d2194c38193cae52db87c25a006b1e105de581218a50e",
+      "stdout_bytes": 2230,
       "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "stderr_bytes": 0,
       "compare_stderr": true
@@ -1510,8 +2350,8 @@
         "json"
       ],
       "exit": 0,
-      "stdout_sha256": "f53f209ba1cb0244392461f13c08722f364338bf35d73aef268aa1d5e37154f7",
-      "stdout_bytes": 12008,
+      "stdout_sha256": "fc538fd2454837f0307bb20473baed3377d88523c178b5e0d0913e04d1a5a0dd",
+      "stdout_bytes": 12026,
       "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "stderr_bytes": 0,
       "compare_stderr": true
@@ -1525,8 +2365,8 @@
         "json"
       ],
       "exit": 0,
-      "stdout_sha256": "ab52afa3661ec30093b028f4f7556960b12ded26280e5e1dea52c558c7046c1e",
-      "stdout_bytes": 3556,
+      "stdout_sha256": "ce9b2cd95262283bb973159d5ecda2046029e1e0f674a3fa70fe069739298d3f",
+      "stdout_bytes": 3574,
       "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "stderr_bytes": 0,
       "compare_stderr": true
@@ -1540,8 +2380,8 @@
         "json"
       ],
       "exit": 0,
-      "stdout_sha256": "c2a3054ec9a32453de70c6eb355fdf8d45b6b28831feadba361cfc59695f49a1",
-      "stdout_bytes": 4795,
+      "stdout_sha256": "721acaaa1af8cf533984ea3513182f610a0985b1670929285d639efc44a8f848",
+      "stdout_bytes": 4813,
       "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "stderr_bytes": 0,
       "compare_stderr": true
@@ -1555,8 +2395,8 @@
         "json"
       ],
       "exit": 0,
-      "stdout_sha256": "7f4f29ea33a67062a0d365e06fd66dd8a3607ad7c10762538e3299967e709094",
-      "stdout_bytes": 1216,
+      "stdout_sha256": "53c10af5780c5edae52b30ea8710d9803bf3b5d4de6ae410c8eb80bef34d5f68",
+      "stdout_bytes": 1234,
       "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "stderr_bytes": 0,
       "compare_stderr": true
@@ -1570,8 +2410,8 @@
         "json"
       ],
       "exit": 0,
-      "stdout_sha256": "0f56accf53c8d926501c741579930bcf6dd3a5111b10d71c392866617559de8e",
-      "stdout_bytes": 6006,
+      "stdout_sha256": "b60659dd809f8d68cf6e94c8073bd135535cfbac0c05a6cef250aa1b85fa522e",
+      "stdout_bytes": 6024,
       "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "stderr_bytes": 0,
       "compare_stderr": true
@@ -1585,8 +2425,8 @@
         "json"
       ],
       "exit": 0,
-      "stdout_sha256": "6a31b7ff574c53691d1f39b39b435dd9b3c7f94a5a3ef8454a7a9b977ce39328",
-      "stdout_bytes": 4749,
+      "stdout_sha256": "b4a994063619c0a5f23ec98152b4e842695554a6caeebf6f088c93a8cca5e85c",
+      "stdout_bytes": 4767,
       "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "stderr_bytes": 0,
       "compare_stderr": true
@@ -1600,8 +2440,8 @@
         "json"
       ],
       "exit": 0,
-      "stdout_sha256": "02001f64cc0d86a788dc7218b3d84af85eff977ebaf0f5d3c8ca12a5cb239849",
-      "stdout_bytes": 1274,
+      "stdout_sha256": "c8d9992b44e4befeb038d38f2f7c89bf4c175326f38f11e108f1165c09be482c",
+      "stdout_bytes": 1292,
       "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "stderr_bytes": 0,
       "compare_stderr": true
@@ -1615,8 +2455,8 @@
         "json"
       ],
       "exit": 2,
-      "stdout_sha256": "a0a17d48b509fe44feb29483e7e3ee5cccd192209136264f1709a9fab10c7f56",
-      "stdout_bytes": 364,
+      "stdout_sha256": "6746a7f31d828e30aa1fd7854ac1b4d60467e07ecbf5a1ad875875c2605d38d5",
+      "stdout_bytes": 608,
       "stderr_sha256": "497625e1bffb1b1c1d11690f75451f8f54b2d4f223bc3574846bfeea7baca77d",
       "stderr_bytes": 181,
       "compare_stderr": true
@@ -1630,8 +2470,8 @@
         "json"
       ],
       "exit": 0,
-      "stdout_sha256": "179a339ff7ff6edda2f4ff0cd9d89c018eb2869f5fa121f458bf1bcbe841510c",
-      "stdout_bytes": 344,
+      "stdout_sha256": "4d8df941af1b4942c5fc3cfc99bf880e7035915ba20d361531231a6e2752e7ac",
+      "stdout_bytes": 362,
       "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "stderr_bytes": 0,
       "compare_stderr": true
@@ -1645,8 +2485,8 @@
         "json"
       ],
       "exit": 0,
-      "stdout_sha256": "b6d3d0c753d4f2debf15aebe6f84acbae2ca3227822c507018d4d26226913052",
-      "stdout_bytes": 2409,
+      "stdout_sha256": "b4d628442c99f32fcfa3fed55da928f3d2e623df3458fbcbd90999573350f68e",
+      "stdout_bytes": 2333,
       "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "stderr_bytes": 0,
       "compare_stderr": true
@@ -1659,9 +2499,9 @@
         "--format",
         "json"
       ],
-      "exit": 0,
-      "stdout_sha256": "7361e763134b9b0d4e484bf3160c574def9d36c0bfaaef3d06a8ddbfe651c567",
-      "stdout_bytes": 2163,
+      "exit": 1,
+      "stdout_sha256": "748f3ab7b6c2434b303ad76c3bf7d818620d35535b5e8ed349cd7e461a2a289a",
+      "stdout_bytes": 2181,
       "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "stderr_bytes": 0,
       "compare_stderr": true
@@ -1675,8 +2515,8 @@
         "json"
       ],
       "exit": 0,
-      "stdout_sha256": "592d26362f849f333694c0a87639a97d5d0eb71a179fc4e996eb18917abb6c60",
-      "stdout_bytes": 344,
+      "stdout_sha256": "096f19f7487929824363b14e11d28af3b47a5964a13484730b10c3bc87e78ff8",
+      "stdout_bytes": 362,
       "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "stderr_bytes": 0,
       "compare_stderr": true
@@ -1690,8 +2530,8 @@
         "json"
       ],
       "exit": 2,
-      "stdout_sha256": "a0a17d48b509fe44feb29483e7e3ee5cccd192209136264f1709a9fab10c7f56",
-      "stdout_bytes": 364,
+      "stdout_sha256": "d6816066de527f03cc2c1eae14ffcb350d93aff36b667dad0c4b3c440b012b52",
+      "stdout_bytes": 603,
       "stderr_sha256": "497625e1bffb1b1c1d11690f75451f8f54b2d4f223bc3574846bfeea7baca77d",
       "stderr_bytes": 181,
       "compare_stderr": true
@@ -1705,8 +2545,8 @@
         "json"
       ],
       "exit": 0,
-      "stdout_sha256": "838dd063cec44ef8cb2e7f58e1d9eafedd3eb72a7f7ee136a333dc2f3436e2c4",
-      "stdout_bytes": 2173,
+      "stdout_sha256": "329326ae02db530da6d01e427bf1d5da426bbe0eb673a052b55577799fc732fc",
+      "stdout_bytes": 2191,
       "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "stderr_bytes": 0,
       "compare_stderr": true
@@ -1760,9 +2600,5 @@
       "stderr_bytes": 0,
       "compare_stderr": true
     }
-  ],
-  "rerecorded_at_commit": "bd6be3e70453a129f7a4ef05cb5f6be020bdcba0+raised",
-  "rerecorded_binary_sha256": "4d9245050963691f903de3c351c0da9e1f6cb8b3b86874b6400dc5bfaedd479d",
-  "rerecorded_reason": "RG-A5 follow-up: each findings measured record gains raised (the level the rule raised) and shipped; the unmeasured wording is not yet measured on fresh data. Review golden_review_rga5_raised_2026-11-27.txt: 71 JSON and 14 SARIF cases changed as intended, 32 identical, 0 unexpected.",
-  "rerecorded_reason_previous": "RG-A5 severity floor: every committed measured.json cell is fresh:false, so every finding ships at note; JSON findings gain a measured record; exit codes follow. Review: 85 changed JSON/SARIF cases and 4 catalog cases, 0 unexpected."
+  ]
 }

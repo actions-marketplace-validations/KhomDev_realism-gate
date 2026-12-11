@@ -30,21 +30,39 @@ fn clean_input_exits_zero() {
     assert!(stdout(&o).contains("PASS"));
 }
 
-// Every rule ships at `note` while its measured cells are in-sample (the RG-A5
-// severity floor). The exit-code tests below therefore set the level they need
-// with `--severity`, which wins over the floor, so the threshold logic is still
-// exercised; `the_floor_alone_does_not_fail_the_build` pins the default.
+// The severity floor caps what a finding *prints* (every rule ships `note`
+// while its measured cells are in-sample, RG-A5), but `--fail-on` compares the
+// rule's raised severity, so an unmeasured rule still fails a build when it
+// fires. `--severity RULE=LEVEL` overrides both the printed level and the gate.
 
 #[test]
-fn the_floor_alone_does_not_fail_the_build() {
+fn a_raised_error_fails_the_default_gate_even_at_the_floor() {
     let o = run(&[
         "check",
         "tests/fixtures/bad/RG06_balance_injection.t.sol",
         "--no-declaration",
     ]);
     let out = stdout(&o);
-    assert_eq!(o.status.code(), Some(0), "{out}");
+    assert_eq!(o.status.code(), Some(1), "{out}");
     assert!(out.contains("RG06 balance-injection"), "{out}");
+    assert!(out.contains("note   RG06 balance-injection"), "{out}");
+    assert!(out.contains("FAIL"), "{out}");
+}
+
+#[test]
+fn a_severity_override_sets_the_gate_too() {
+    // RG06 raises error; an explicit `note` override lowers both the printed
+    // level and the gate, so `--fail-on warn` passes again.
+    let o = run(&[
+        "check",
+        "tests/fixtures/bad/RG06_balance_injection.t.sol",
+        "--no-declaration",
+        "--severity",
+        "RG06=note",
+        "--fail-on",
+        "warn",
+    ]);
+    assert_eq!(o.status.code(), Some(0), "{}", stdout(&o));
 }
 
 #[test]
@@ -65,24 +83,24 @@ fn an_error_exits_one() {
 #[test]
 fn fail_on_controls_the_threshold() {
     let warn_only = "tests/fixtures/bad/RG11_unpinned_fork.t.sol";
-    let warn = ["--severity", "RG11=warn"];
-    let o = run(&["check", warn_only, "--no-declaration", warn[0], warn[1]]);
+    // RG11 raises warn, so the default `error` gate passes and `warn` fails.
+    let o = run(&["check", warn_only, "--no-declaration"]);
     assert_eq!(o.status.code(), Some(0));
+    let o = run(&["check", warn_only, "--no-declaration", "--fail-on", "warn"]);
+    assert_eq!(o.status.code(), Some(1));
+    let o = run(&["check", warn_only, "--no-declaration", "--fail-on", "note"]);
+    assert_eq!(o.status.code(), Some(1));
+    // An explicit `--severity` override sets the gate as well as the level.
     let o = run(&[
         "check",
         warn_only,
         "--no-declaration",
-        warn[0],
-        warn[1],
+        "--severity",
+        "RG11=note",
         "--fail-on",
         "warn",
     ]);
-    assert_eq!(o.status.code(), Some(1));
-    // At the floor (note) even `--fail-on warn` passes; `--fail-on note` fails.
-    let o = run(&["check", warn_only, "--no-declaration", "--fail-on", "warn"]);
     assert_eq!(o.status.code(), Some(0));
-    let o = run(&["check", warn_only, "--no-declaration", "--fail-on", "note"]);
-    assert_eq!(o.status.code(), Some(1));
     let o = run(&[
         "check",
         "tests/fixtures/bad",
@@ -338,4 +356,57 @@ fn both_binaries_behave_identically() {
         .output()
         .unwrap();
     assert_eq!(a.stdout, b.stdout);
+}
+
+#[test]
+fn mutate_is_hidden_and_writes_a_manifest() {
+    // The development-only harness is not part of the CLI surface.
+    let help = stdout(&run(&["--help"]));
+    assert!(!help.contains("mutate"), "{help}");
+    let dir = tempfile::tempdir().unwrap();
+    let file = dir.path().join("exploit.ts");
+    std::fs::write(
+        &file,
+        "import * as anchor from \"@coral-xyz/anchor\";\nit(\"drains\", async () => {\n  await program.methods.drain().rpc();\n  assert.equal(after, before);\n});\n",
+    )
+    .unwrap();
+    let out = Command::new(env!("CARGO_BIN_EXE_realism-gate"))
+        .args(["mutate"])
+        .arg(&file)
+        .args(["--rule", "RG09"])
+        .output()
+        .unwrap();
+    assert_eq!(out.status.code(), Some(0), "{}", stderr(&out));
+    let json: serde_json::Value = serde_json::from_slice(&out.stdout).expect("a manifest");
+    assert_eq!(json["rule"], "RG09");
+    assert_eq!(json["mutants"][0]["valid"], true);
+    assert!(
+        json["mutants"][0]["source"]
+            .as_str()
+            .unwrap()
+            .contains("assert.equal(after, after)")
+    );
+}
+
+#[test]
+fn mutate_refuses_a_base_that_already_raises_the_rule() {
+    let dir = tempfile::tempdir().unwrap();
+    let file = dir.path().join("exploit.ts");
+    std::fs::write(
+        &file,
+        "import * as anchor from \"@coral-xyz/anchor\";\nit(\"drains\", async () => {\n  await program.methods.drain().rpc();\n});\n",
+    )
+    .unwrap();
+    let out = Command::new(env!("CARGO_BIN_EXE_realism-gate"))
+        .args(["mutate"])
+        .arg(&file)
+        .args(["--rule", "RG08"])
+        .output()
+        .unwrap();
+    assert_eq!(out.status.code(), Some(2));
+    assert!(
+        stderr(&out).contains("already raises RG08"),
+        "{}",
+        stderr(&out)
+    );
 }

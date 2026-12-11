@@ -74,6 +74,33 @@ pub enum Command {
     VerifyFix(VerifyArgs),
     /// Write a commented claims template from a finding's headings and citations.
     InitClaims(InitClaimsArgs),
+    /// Development-only: write a mutant of one PoC for the recall harness.
+    ///
+    /// Not part of the supported interface. It reads the tool's own model and
+    /// edits one assertion, baseline read or fork, then proves the mutant
+    /// parses and raises the target rule. See `src/mutate.rs`.
+    #[command(hide = true)]
+    Mutate(MutateArgs),
+}
+
+#[derive(clap::Args, Debug)]
+pub struct MutateArgs {
+    /// The PoC file to mutate.
+    pub file: PathBuf,
+    /// The rule the mutant must raise (RG08, RG09, RG10 or RG11).
+    #[arg(long)]
+    pub rule: String,
+    /// A directory to write the mutant files into. Default: print the JSON
+    /// manifest (with the sources inlined) to stdout.
+    #[arg(long, value_name = "DIR")]
+    pub out: Option<PathBuf>,
+    /// Development only: edit tests the rules do not read (setup for later
+    /// tests, or no harness) too, and label each such mutant `gated: true`
+    /// with the gate's reason. Reproduces the ungated recall table; under the
+    /// default gate those tests are reported as `scope` refusals and never
+    /// edited.
+    #[arg(long)]
+    pub no_gate: bool,
 }
 
 #[derive(clap::Args, Debug)]
@@ -298,6 +325,7 @@ pub fn run(cli: Cli) -> Result<ExitCode, String> {
         }
         Command::VerifyFix(args) => verify_fix_cmd(args),
         Command::InitClaims(args) => init_claims_cmd(args),
+        Command::Mutate(args) => mutate_cmd(args),
         Command::Init { force } => {
             let path = Path::new(declaration::FILE_NAME);
             if path.exists() && !force {
@@ -503,9 +531,22 @@ fn load_project(
         if wrap {
             fragment = true;
             let wrapped = wrap_fragment(&src, &ext);
-            if ext == "rs" {
-                units.push(crate::solana::parse_rust::parse_source(&path, &wrapped));
-            } else if let Some(u) = crate::solana::parse_ts::parse_fragment(&path, &wrapped) {
+            let unit = if ext == "rs" {
+                Some(crate::solana::parse_rust::parse_source(&path, &wrapped))
+            } else {
+                crate::solana::parse_ts::parse_fragment(&path, &wrapped)
+            };
+            if let Some(mut u) = unit {
+                // Auto-detected wrapping invents the test boundary: the file
+                // has no test the author wrote. `--fragment` is the operator
+                // saying it is a test body, so that boundary is theirs and
+                // RG08 may judge it. Without the flag the wrapper is the
+                // tool's, and RG08 stays silent (D5: setup scripts).
+                if !force && let Some(file) = &mut u.solana {
+                    for f in file.functions.iter_mut().filter(|f| f.test) {
+                        f.synthetic = true;
+                    }
+                }
                 units.push(u);
             }
         } else if let Some(u) = project::parse_any(&path, &src) {
@@ -866,6 +907,78 @@ fn check(args: CheckArgs) -> Result<ExitCode, String> {
 
 /// The repo under review: the git toplevel of `cwd`, or `cwd` when it is not
 /// a checkout. Policy files inside it are the target's, and are not applied.
+/// The development-only mutation harness. It is hidden from `--help` and its
+/// output is not part of the stable interface.
+fn mutate_cmd(args: MutateArgs) -> Result<ExitCode, String> {
+    let rule: &'static str = match args.rule.as_str() {
+        "RG08" => "RG08",
+        "RG09" => "RG09",
+        "RG10" => "RG10",
+        "RG11" => "RG11",
+        other => {
+            return Err(format!(
+                "--rule {other}: no mutate operator; the harness covers RG08-RG11"
+            ));
+        }
+    };
+    let source =
+        std::fs::read_to_string(&args.file).map_err(|e| format!("{}: {e}", args.file.display()))?;
+    let path = args.file.to_string_lossy().replace('\\', "/");
+    let found = crate::mutate::mutants(&path, &source, rule, args.no_gate)?;
+    let mut manifest = Vec::new();
+    for (i, mutant) in found.iter().enumerate() {
+        let mut entry = serde_json::json!({
+            "rule": mutant.rule,
+            "operator": mutant.operator,
+            "test": mutant.test,
+            "line": mutant.line,
+            "valid": mutant.valid,
+            "tool_fires": mutant.tool_fires,
+            "reason": mutant.reason,
+        });
+        if mutant.gated {
+            entry["gated"] = serde_json::Value::Bool(true);
+            entry["gate_reason"] =
+                serde_json::Value::String(mutant.gate_reason.clone().unwrap_or_default());
+        }
+        if mutant.source.is_empty() {
+            manifest.push(entry);
+            continue;
+        }
+        if let Some(dir) = &args.out {
+            std::fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
+            let stem = args
+                .file
+                .file_stem()
+                .and_then(|s| s.to_str())
+                .unwrap_or("mutant");
+            let ext = args
+                .file
+                .extension()
+                .and_then(|s| s.to_str())
+                .unwrap_or("txt");
+            let name = format!("{stem}-{rule}-{i}.{ext}");
+            let written = dir.join(&name);
+            std::fs::write(&written, &mutant.source)
+                .map_err(|e| format!("{}: {e}", written.display()))?;
+            entry["mutant"] = serde_json::Value::String(name);
+        } else {
+            entry["source"] = serde_json::Value::String(mutant.source.clone());
+        }
+        manifest.push(entry);
+    }
+    println!(
+        "{}",
+        serde_json::to_string_pretty(&serde_json::json!({
+            "file": path,
+            "rule": rule,
+            "mutants": manifest,
+        }))
+        .expect("manifest serializes")
+    );
+    Ok(ExitCode::SUCCESS)
+}
+
 fn policy_root(cwd: &Path) -> PathBuf {
     let out = crate::git::command(cwd)
         .args(["rev-parse", "--show-toplevel"])
@@ -883,9 +996,128 @@ fn policy_root(cwd: &Path) -> PathBuf {
 }
 
 fn is_inside(path: &Path, root: &Path) -> bool {
-    let path = std::path::absolute(path).unwrap_or_else(|_| path.to_path_buf());
-    let root = std::path::absolute(root).unwrap_or_else(|_| root.to_path_buf());
-    path.starts_with(&root)
+    let path = resolve_path(path);
+    let root = resolve_path(root);
+    starts_with_path(&path, &root)
+}
+
+/// Canonicalizes as much of `path` as exists: symlinks and Windows junctions
+/// are resolved and `.`/`..` segments removed. A tail that does not exist yet
+/// is appended to the deepest existing ancestor, because the read of a missing
+/// file will fail anyway and the containment answer must be about the file the
+/// read would reach.
+fn resolve_path(path: &Path) -> PathBuf {
+    if let Ok(canonical) = std::fs::canonicalize(path) {
+        return canonical;
+    }
+    let mut existing = path.to_path_buf();
+    let mut tail: Vec<std::ffi::OsString> = Vec::new();
+    while let (Some(name), Some(parent)) = (existing.file_name(), existing.parent()) {
+        tail.push(name.to_os_string());
+        existing = parent.to_path_buf();
+        if let Ok(mut canonical) = std::fs::canonicalize(&existing) {
+            for part in tail.iter().rev() {
+                canonical.push(part);
+            }
+            return lexical_clean(&canonical);
+        }
+    }
+    std::path::absolute(path)
+        .map(|absolute| lexical_clean(&absolute))
+        .unwrap_or_else(|_| path.to_path_buf())
+}
+
+/// Removes `.` and resolves `..` without touching the file system.
+fn lexical_clean(path: &Path) -> PathBuf {
+    use std::path::Component;
+    let mut out = PathBuf::new();
+    for component in path.components() {
+        match component {
+            Component::CurDir => {}
+            Component::ParentDir => {
+                if !out.pop() {
+                    out.push("..");
+                }
+            }
+            other => out.push(other.as_os_str()),
+        }
+    }
+    out
+}
+
+/// Whether `path` is `root` or lies under it.
+///
+/// The comparison has to survive more than spelling. A path can reach the
+/// repo through a symlink or a Windows junction, through `..`, or through a
+/// different case on a case-insensitive file system (Windows, and macOS by
+/// default). `is_inside` canonicalizes both sides first. Case is ignored
+/// exactly when the file system holding `root` is probed to be
+/// case-insensitive: probing beats `cfg`, because a macOS checkout can sit on
+/// either an APFS volume (insensitive by default) or a case-sensitive one, and
+/// Linux can mount a case-insensitive filesystem.
+fn starts_with_path(path: &Path, root: &Path) -> bool {
+    if !fs_is_case_insensitive(root) {
+        return path.starts_with(root);
+    }
+    let path: Vec<_> = path.components().collect();
+    let root: Vec<_> = root.components().collect();
+    path.len() >= root.len()
+        && path.iter().zip(&root).all(|(a, b)| {
+            a.as_os_str().to_string_lossy().to_lowercase()
+                == b.as_os_str().to_string_lossy().to_lowercase()
+        })
+}
+
+/// Whether the file system holding `root` compares names case-insensitively.
+///
+/// Probes by flipping one ASCII letter in the deepest component of `root` (or
+/// of an ancestor) that has one, and asking whether the flipped spelling names
+/// the same entry. A missing answer means case-sensitive; an error means the
+/// question cannot be answered, and the safe answer is "insensitive": a false
+/// "inside" refuses a policy file, while a false "outside" is the bypass.
+fn fs_is_case_insensitive(root: &Path) -> bool {
+    for ancestor in root.ancestors() {
+        // A component that does not exist proves nothing about the file
+        // system; the caller may be asking about a path that is about to be
+        // read (and whose read will fail). Probe only an entry that is there.
+        if std::fs::symlink_metadata(ancestor).is_err() {
+            continue;
+        }
+        let Some(name) = ancestor.file_name().and_then(|name| name.to_str()) else {
+            continue;
+        };
+        let Some(flipped) = flip_ascii_case(name) else {
+            continue;
+        };
+        return match std::fs::symlink_metadata(ancestor.with_file_name(flipped)) {
+            Ok(_) => true,
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => false,
+            Err(_) => true,
+        };
+    }
+    true
+}
+
+/// `name` with the first ASCII letter's case flipped, or `None` when it has no
+/// ASCII letter.
+fn flip_ascii_case(name: &str) -> Option<String> {
+    let mut flipped = false;
+    let out: String = name
+        .chars()
+        .map(|c| {
+            if !flipped && c.is_ascii_alphabetic() {
+                flipped = true;
+                if c.is_ascii_lowercase() {
+                    c.to_ascii_uppercase()
+                } else {
+                    c.to_ascii_lowercase()
+                }
+            } else {
+                c
+            }
+        })
+        .collect();
+    flipped.then_some(out)
 }
 
 fn ensure_outside(path: &Path, root: &Path, flag: &str) -> Result<(), String> {
@@ -1093,5 +1325,144 @@ mod load_tests {
             "the helper was wrapped as a test"
         );
         let _ = std::fs::remove_dir_all(&dir);
+    }
+}
+
+#[cfg(test)]
+mod policy_path_tests {
+    use super::{flip_ascii_case, fs_is_case_insensitive, is_inside};
+    use std::path::{Path, PathBuf};
+
+    /// A checkout directory with a policy file in it.
+    fn repo_tree() -> (tempfile::TempDir, PathBuf) {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path().join("Repo");
+        std::fs::create_dir_all(root.join("tests")).unwrap();
+        std::fs::write(root.join("policy.yaml"), "version: 1\n").unwrap();
+        (dir, root)
+    }
+
+    #[test]
+    fn a_repo_path_is_inside_whatever_the_casing() {
+        #[cfg(windows)]
+        {
+            assert!(is_inside(
+                Path::new(r"C:\work\Example\Repo\tests\policy.yaml"),
+                Path::new(r"C:\work\Example\Repo")
+            ));
+            // The spelling that bypassed the check: `git rev-parse` reports
+            // the on-disk casing, the process cwd another.
+            assert!(is_inside(
+                Path::new(r"C:\work\Example\repo\tests\policy.yaml"),
+                Path::new("C:/work/Example/Repo")
+            ));
+        }
+        #[cfg(not(windows))]
+        assert!(is_inside(
+            Path::new("/srv/example/repo/tests/policy.yaml"),
+            Path::new("/srv/example/repo")
+        ));
+    }
+
+    #[test]
+    fn a_sibling_with_the_same_prefix_is_outside() {
+        #[cfg(windows)]
+        assert!(!is_inside(
+            Path::new(r"C:\work\Example\RepoX\policy.yaml"),
+            Path::new(r"C:\work\Example\Repo")
+        ));
+        #[cfg(not(windows))]
+        assert!(!is_inside(
+            Path::new("/srv/example/repo-x/policy.yaml"),
+            Path::new("/srv/example/repo")
+        ));
+    }
+
+    #[test]
+    fn dotdot_segments_are_resolved_before_the_comparison() {
+        let (_dir, root) = repo_tree();
+        assert!(is_inside(
+            &root.join("tests").join("..").join("policy.yaml"),
+            &root
+        ));
+        assert!(!is_inside(&root.join("..").join("policy.yaml"), &root));
+    }
+
+    #[test]
+    fn a_sibling_directory_that_shares_a_prefix_is_outside() {
+        let (dir, root) = repo_tree();
+        let sibling = dir.path().join("RepoX");
+        std::fs::create_dir_all(&sibling).unwrap();
+        std::fs::write(sibling.join("policy.yaml"), "version: 1\n").unwrap();
+        assert!(!is_inside(&sibling.join("policy.yaml"), &root));
+    }
+
+    #[test]
+    fn casing_is_ignored_exactly_when_the_file_system_ignores_it() {
+        let (dir, root) = repo_tree();
+        // Flip the case of the directory that holds the policy file, not of
+        // the file: a differently-cased file name under the same directory is
+        // still inside on a case-sensitive file system (the read will fail),
+        // so only the directory spelling tests the comparison.
+        let name = root.file_name().unwrap().to_str().unwrap();
+        let flipped_root = root.with_file_name(flip_ascii_case(name).unwrap());
+        let flipped = flipped_root.join("policy.yaml");
+        let insensitive = fs_is_case_insensitive(&root);
+        assert_eq!(
+            is_inside(&flipped, &root),
+            insensitive,
+            "the comparison must follow the file system, not cfg"
+        );
+        let _ = dir;
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_symlink_from_outside_into_the_repo_is_inside() {
+        let (dir, root) = repo_tree();
+        let outside = dir.path().join("outside");
+        std::fs::create_dir_all(&outside).unwrap();
+        let link = outside.join("policy.yaml");
+        std::os::unix::fs::symlink(root.join("policy.yaml"), &link).unwrap();
+        assert!(is_inside(&link, &root));
+        let link_dir = outside.join("checkout");
+        std::os::unix::fs::symlink(&root, &link_dir).unwrap();
+        assert!(is_inside(&link_dir.join("policy.yaml"), &root));
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn a_symlink_from_outside_into_the_repo_is_inside() {
+        let (dir, root) = repo_tree();
+        let outside = dir.path().join("outside");
+        std::fs::create_dir_all(&outside).unwrap();
+        let link = outside.join("policy.yaml");
+        // File symlinks need Developer Mode or elevation on Windows; when the
+        // host refuses, the junction test below still covers the shape.
+        if std::os::windows::fs::symlink_file(root.join("policy.yaml"), &link).is_err() {
+            return;
+        }
+        assert!(is_inside(&link, &root));
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn a_junction_from_outside_into_the_repo_is_inside() {
+        let (dir, root) = repo_tree();
+        let outside = dir.path().join("outside");
+        std::fs::create_dir_all(&outside).unwrap();
+        let junction = outside.join("checkout");
+        let made = std::process::Command::new("cmd")
+            .arg("/C")
+            .arg("mklink")
+            .arg("/J")
+            .arg(&junction)
+            .arg(&root)
+            .output()
+            .is_ok_and(|out| out.status.success());
+        if !made {
+            return;
+        }
+        assert!(is_inside(&junction.join("policy.yaml"), &root));
     }
 }

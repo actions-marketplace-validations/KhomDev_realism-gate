@@ -20,33 +20,21 @@ use rg_model::exploit::{self, AuthoritySource, Phase, StepKind};
 use rg_program::ProgramModel;
 use std::collections::{BTreeMap, BTreeSet};
 
-/// Words in an instruction that say it builds the world.
-const SETUP_TX_WORDS: &[&str] = &[
-    "init",
-    "initialize",
-    "initialise",
-    "create",
-    "setup",
-    "configure",
-    "deploy",
-    "bootstrap",
-    "prepare",
-    "fund",
-    "mint",
-];
-
-/// One transaction in the trace.
-struct Tx<'p> {
+/// One transaction in the trace: its op and the keys that sign it. Only
+/// RG01's grant-timing question needs it (who signs the first transaction at
+/// or after a grant); every phase question goes to the model.
+struct Tx {
     op: usize,
     signers: Vec<String>,
-    instructions: Vec<&'p Expr>,
 }
 
 /// Everything a rule can look at for one test.
 pub struct Ctx<'p, 'a> {
     pub trace: &'a Trace<'p>,
     pub env: &'a Env<'p>,
-    /// The exploit model: actors, steps, mutations, assertions and phases.
+    /// The exploit model: actors, steps, mutations, assertions and phases. It
+    /// is the one phase source: a rule asks [`exploit::TestModel::phase_at`] /
+    /// [`exploit::TestModel::op_is_exploit`], never its own boundary.
     pub model: exploit::TestModel,
     /// The test is a negative/control test: it shows the attack failing, or
     /// its title says so. The identity and state rules do not fire on it;
@@ -54,47 +42,9 @@ pub struct Ctx<'p, 'a> {
     pub control: bool,
     /// The harness event of each op, where it has one.
     events: Vec<Option<Event<'p>>>,
-    txs: Vec<Tx<'p>>,
-    /// The first op of the exploit. Everything before it builds the world.
-    exploit_start: Option<usize>,
-}
-
-/// Words of every function, method and type an instruction expression
-/// names. A local standing for the whole instruction is followed to its
-/// value (`ix` assigned from `init_pool_ix(..)`), and so are the instructions
-/// a transaction is built from (`new Transaction().add(ix)`); names inside
-/// the instruction's arguments are not, so `&admin` does not bring in the
-/// `setup()` that returned `admin`.
-fn instruction_words(env: &Env<'_>, e: &Expr, out: &mut BTreeSet<String>, follow: bool) {
-    match &e.kind {
-        ExprKind::Call { callee, args, .. } => {
-            let name = match &callee.kind {
-                ExprKind::Ident(p) | ExprKind::Type(p) => p.rsplit("::").next().unwrap_or(p),
-                ExprKind::Member(_, m) => m.as_str(),
-                _ => "",
-            };
-            out.extend(words(name));
-            if name == "add" {
-                for c in callee.children() {
-                    instruction_words(env, c, out, false);
-                }
-                for a in args {
-                    instruction_words(env, a, out, true);
-                }
-                return;
-            }
-        }
-        ExprKind::Ident(name) if follow => {
-            for v in env.assigns.get(name).into_iter().flatten() {
-                instruction_words(env, v, out, false);
-            }
-        }
-        ExprKind::Unary(_, inner) if follow => return instruction_words(env, inner, out, true),
-        _ => {}
-    }
-    for c in e.children() {
-        instruction_words(env, c, out, false);
-    }
+    /// The trace transactions' signers, in order. Only RG01's grant-timing
+    /// question needs them; every phase question goes to the model.
+    txs: Vec<Tx>,
 }
 
 impl<'p, 'a> Ctx<'p, 'a> {
@@ -114,7 +64,7 @@ impl<'p, 'a> Ctx<'p, 'a> {
             .collect();
         // Each built transaction, and each send whose transaction was not
         // built where the trace can see it.
-        let mut txs: Vec<Tx<'p>> = Vec::new();
+        let mut txs: Vec<Tx> = Vec::new();
         let mut built_since_send = false;
         for (i, ev) in events.iter().enumerate() {
             match ev {
@@ -122,7 +72,7 @@ impl<'p, 'a> Ctx<'p, 'a> {
                     signers,
                     implicit,
                     payer: _,
-                    instructions,
+                    instructions: _,
                     accounts,
                 }) => {
                     let op = &trace.ops[i];
@@ -147,7 +97,6 @@ impl<'p, 'a> Ctx<'p, 'a> {
                     txs.push(Tx {
                         op: i,
                         signers: keys,
-                        instructions: instructions.iter().flat_map(|e| op.exprs(e)).collect(),
                     });
                     built_since_send = true;
                 }
@@ -156,7 +105,6 @@ impl<'p, 'a> Ctx<'p, 'a> {
                         txs.push(Tx {
                             op: i,
                             signers: Vec::new(),
-                            instructions: Vec::new(),
                         });
                     }
                     built_since_send = false;
@@ -174,7 +122,6 @@ impl<'p, 'a> Ctx<'p, 'a> {
                     txs.push(Tx {
                         op: i,
                         signers: Vec::new(),
-                        instructions: vec![c.expr],
                     });
                 }
             }
@@ -191,30 +138,38 @@ impl<'p, 'a> Ctx<'p, 'a> {
             program,
             declared: &declared_model,
         });
-        let mut ctx = Ctx {
+        Ctx {
             trace,
             env,
             model,
             control: false,
             events,
             txs,
-            exploit_start: None,
-        };
-        ctx.exploit_start = ctx.find_exploit_start();
-        ctx
+        }
     }
 
     fn op(&self, i: usize) -> &Op<'p> {
         &self.trace.ops[i]
     }
 
-    /// Whether op `i` is part of the exploit rather than its setup. Without
-    /// any transaction to anchor it, everything outside a setup helper is.
-    fn is_exploit(&self, i: usize) -> bool {
-        match self.exploit_start {
-            Some(start) => i >= start,
-            None => !self.trace.ops[i].in_setup_helper,
+    /// Whether op `i` is in the exploit. The model answers, once, for the
+    /// whole crate: a step carries its own phase (with the setup-word
+    /// fallback already applied), and a non-step op inherits the phase of the
+    /// step that encloses it. `Phase::Check` (after the measured window) is
+    /// not the exploit.
+    ///
+    /// The one shim: when the model has no exploit step at all (a TypeScript
+    /// assertion-only test whose every step is module-level provider setup),
+    /// there is no step to inherit from, so the boundary is the trace's own:
+    /// everything outside a setup helper is the test. This reproduces the
+    /// boundary the rules used before the model, for exactly the tests the
+    /// model cannot place. It is public so `realism-gate mutate` draws the
+    /// same line as the rules instead of its own.
+    pub fn is_exploit(&self, i: usize) -> bool {
+        if self.model.steps.iter().any(|s| s.phase == Phase::Exploit) {
+            return self.model.op_is_exploit(i);
         }
+        !self.trace.ops[i].in_setup_helper
     }
 
     fn phase_text(&self, i: usize) -> &'static str {
@@ -223,37 +178,6 @@ impl<'p, 'a> Ctx<'p, 'a> {
         } else {
             "while setting up"
         }
-    }
-
-    /// Where the exploit begins: the first transaction that does not build
-    /// the world. A transaction builds the world when it is sent from a setup
-    /// helper, or when nobody who reads as the attacker signs it and its
-    /// instructions say `init`, `create`, `setup` or the like. When every
-    /// transaction builds the world, the exploit begins at the attacker's
-    /// first one.
-    fn find_exploit_start(&self) -> Option<usize> {
-        let attacker_signs = |tx: &Tx<'_>| tx.signers.iter().any(|s| self.env.is_attacker(s));
-        let builds_world = |tx: &Tx<'_>| {
-            self.trace.ops[tx.op].in_setup_helper || (!attacker_signs(tx) && self.says_setup(tx))
-        };
-        self.txs
-            .iter()
-            .find(|t| !builds_world(t))
-            .or_else(|| self.txs.iter().find(|t| attacker_signs(t)))
-            .map(|t| t.op)
-    }
-
-    /// Whether a transaction is sent from a setup helper or its instructions
-    /// say `init`, `create`, `setup` or the like, whoever signs it.
-    fn says_setup(&self, tx: &Tx<'_>) -> bool {
-        if self.trace.ops[tx.op].in_setup_helper {
-            return true;
-        }
-        let mut ws = BTreeSet::new();
-        for ix in &tx.instructions {
-            instruction_words(self.env, ix, &mut ws, true);
-        }
-        ws.iter().any(|w| SETUP_TX_WORDS.contains(&w.as_str()))
     }
 }
 
@@ -405,6 +329,11 @@ fn attacker_holds_privilege(ctx: &Ctx<'_, '_>, out: &mut Vec<Raw>) {
         if tx.signers.iter().any(|s| env.is_attacker(s)) {
             continue;
         }
+        // A grant the attacker signs for itself is the attack (handled
+        // above). A grant signed by someone else is a harness grant here:
+        // the project's binding spec treats the signer's role as the
+        // evidence, and the claim that a grant is the demonstrated bug is an
+        // adjudication question, not a phase-only one.
         let op = ctx.op(g.op);
         let text = op.call().map_or("", |c| c.expr.text.as_str());
         out.push(raw(
@@ -460,6 +389,14 @@ fn attacker_holds_privilege(ctx: &Ctx<'_, '_>, out: &mut Vec<Raw>) {
 /// the payer could pay.
 fn privileged_signer(ctx: &Ctx<'_, '_>, out: &mut Vec<Raw>) {
     if ctx.control {
+        return;
+    }
+    // The test boundary is the tool's (a top-level script, or a fragment it
+    // wrapped unasked): the author never claimed this script is an exploit,
+    // so "the exploit is signed by the admin" says nothing about the PoC. A
+    // setup script signed by the admin is the intended shape. Same reasoning
+    // as RG08 (D5).
+    if ctx.trace.test.synthetic {
         return;
     }
     let env = ctx.env;
@@ -836,6 +773,57 @@ fn initialised_after_program_call(ctx: &Ctx<'_, '_>, at: usize, account: &str) -
         })
 }
 
+/// Whether `e`, or a local it is built from, names `account`.
+fn expr_mentions(env: &Env<'_>, op: &Op<'_>, e: &Expr, account: &str, depth: usize) -> bool {
+    if depth > 4 {
+        return false;
+    }
+    if op.key(e) == account {
+        return true;
+    }
+    let mut ids = Vec::new();
+    collect_idents(e, &mut ids);
+    if ids.iter().any(|id| id == account) {
+        return true;
+    }
+    ids.iter().any(|id| {
+        env.assigns
+            .get(id)
+            .into_iter()
+            .flatten()
+            .any(|v| expr_mentions(env, op, v, account, depth + 1))
+    })
+}
+
+/// Whether an assertion after `at` reads `account` (directly or through a
+/// local). A written account that no assertion ever reads is not the effect
+/// the PoC claims, and flagging it is noise.
+fn asserted_after(ctx: &Ctx<'_, '_>, at: usize, account: &str) -> bool {
+    ctx.trace.calls().any(|(j, op, c)| {
+        j > at
+            && c.class == CallClass::Assert
+            && c.args
+                .iter()
+                .any(|a| expr_mentions(ctx.env, op, a, account, 0))
+    })
+}
+
+/// Whether the account written by the test could be protocol state rather
+/// than a user or victim fixture. The owner field of a token account is the
+/// authority over it: a vault PDA is protocol state; `victim`/`alice` is not.
+/// Unknown counts as protocol: the rule must not lose a true positive because
+/// the test's derivation is opaque. The P1 false positives named a victim as
+/// the owner, and that is what this check removes.
+fn owner_is_not_a_user(env: &Env<'_>, owner: Option<&Expr>) -> bool {
+    let Some(owner) = owner else {
+        return true;
+    };
+    !matches!(
+        env.class_of_expr(owner),
+        Some(Class::Attacker | Class::Payer | Class::User | Class::Mock)
+    ) || env.is_program_under_test(owner)
+}
+
 /// RG04 and RG06: `set_account` or `add_account` writes an account of the
 /// protocol. Writing its balance is RG06, writing anything else is RG04.
 fn account_writes(ctx: &Ctx<'_, '_>, out: &mut Vec<Raw>) {
@@ -881,10 +869,15 @@ fn account_writes(ctx: &Ctx<'_, '_>, out: &mut Vec<Raw>) {
         if initialised_after_program_call(ctx, i, &k) {
             continue;
         }
-        // A write in setup that sets up the victim's precondition is the
-        // honest boundary: the drained balance never went through the
-        // program's accounting. Keep the finding, at note level, and say so.
-        let (prefix, tail, phase) = if ctx.is_exploit(i) {
+        // A write in setup that prepares an account is the fixture the P1
+        // labels called legitimate. Only an exploit-phase write of state an
+        // assertion reads is the claimed effect (RG04). RG06 keeps a setup
+        // write when it is the protocol's own balance, because a fabricated
+        // vault balance is the cheat even before the exploit transaction; a
+        // user or victim balance is not (owner check below).
+        let exploit = ctx.is_exploit(i);
+        let shape = shape(env, &parts);
+        let (prefix, tail, phase) = if exploit {
             ("", "", "in the exploit")
         } else {
             (
@@ -893,9 +886,18 @@ fn account_writes(ctx: &Ctx<'_, '_>, out: &mut Vec<Raw>) {
                 "while setting up",
             )
         };
-        match shape(env, &parts) {
+        match shape {
             Shape::Copied | Shape::Program => {}
             s @ (Shape::TokenBalance | Shape::LamportsOnly) => {
+                if !owner_is_not_a_user(env, owner) {
+                    continue;
+                }
+                // A one-lamport fixture in setup is not the balance the claim
+                // uses; a lamport write in the exploit is the fabricated
+                // state even when the assertion reads a derived account.
+                if s == Shape::LamportsOnly && !exploit {
+                    continue;
+                }
                 let what = if s == Shape::TokenBalance {
                     "the token balance"
                 } else {
@@ -911,15 +913,29 @@ fn account_writes(ctx: &Ctx<'_, '_>, out: &mut Vec<Raw>) {
                     &evidence,
                 ));
             }
-            Shape::State => out.push(raw(
-                "RG04",
-                Severity::Note,
-                op,
-                format!(
-                    "{prefix}{method} writes the account `{k}` ({why}) {phase}, bypassing every check the program would make. The PoC has written the state it claims to reach.{tail}"
-                ),
-                &evidence,
-            )),
+            Shape::State => {
+                // A snippet with no modeled transaction has no phase or
+                // assertion to compare against; keep the rule's unit-level
+                // behaviour there. In a full test, require the write to be
+                // in the exploit and read by a later assertion.
+                let has_tx_step = ctx
+                    .model
+                    .steps
+                    .iter()
+                    .any(|step| step.kind == StepKind::Transaction);
+                if !exploit || (has_tx_step && !asserted_after(ctx, i, &k)) {
+                    continue;
+                }
+                out.push(raw(
+                    "RG04",
+                    Severity::Note,
+                    op,
+                    format!(
+                        "{method} writes the account `{k}` ({why}) in the exploit, bypassing every check the program would make. The PoC has written the state it claims to reach."
+                    ),
+                    &evidence,
+                ));
+            }
         }
     }
 }
@@ -993,6 +1009,13 @@ fn no_assertion(ctx: &Ctx<'_, '_>, out: &mut Vec<Raw>) {
     if test.should_panic {
         return;
     }
+    // The test boundary is the tool's (a top-level script, or a fragment the
+    // CLI wrapped without being asked): the author never claimed this is a
+    // test that should assert, so "it asserts nothing" says nothing about the
+    // PoC. This is the setup-script false positive (D5).
+    if test.synthetic {
+        return;
+    }
     let mut asserts = 0;
     let mut logs = 0;
     for (i, _, c) in ctx.trace.calls() {
@@ -1041,11 +1064,185 @@ fn no_assertion(ctx: &Ctx<'_, '_>, out: &mut Vec<Raw>) {
 
 const COMPARE_OPS: &[&str] = &["==", "!=", "<", "<=", ">", ">="];
 
-fn tautology_of_pair(env: &Env<'_>, a: &Expr, b: &Expr, same_fails: bool) -> Option<String> {
-    if !same_fails && compact(&a.text) == compact(&b.text) {
-        return Some(format!("both sides are `{}`", compact(&a.text)));
+/// A value a comparison can be evaluated on. Only literals and simple
+/// arithmetic over them: a named constant may be equal to a different named
+/// constant, and claiming a tautology without evaluating both is the bug this
+/// type exists to avoid.
+#[derive(Debug, Clone, PartialEq)]
+enum ConstVal {
+    Num(f64),
+    Bool(bool),
+    Str(String),
+}
+
+fn const_value(env: &Env<'_>, e: &Expr, depth: usize) -> Option<ConstVal> {
+    if depth > 8 {
+        return None;
     }
-    if env.is_constant(a) && env.is_constant(b) {
+    match &e.kind {
+        ExprKind::Lit(Lit::Number) => literal_value(e).map(ConstVal::Num),
+        ExprKind::Lit(Lit::Bool(b)) => Some(ConstVal::Bool(*b)),
+        ExprKind::Lit(Lit::Str(s)) => Some(ConstVal::Str(s.clone())),
+        ExprKind::Ident(name) => {
+            // A local assigned exactly one constant value, e.g. `let stolen =
+            // 100 * LAMPORTS_PER_SOL` where the whole expression is constant.
+            // More than one assignment is a variable, not a constant; and an
+            // assignment that is not the declaration's initializer may be
+            // conditional (`let failed; try { .. } catch { failed = true }`),
+            // so it is not a constant either. The IR flattens branches.
+            let values = env.assigns.get(name)?;
+            if values
+                .iter()
+                .any(|v| !env.declared.contains(&(*v as *const Expr as usize)))
+            {
+                return None;
+            }
+            let mut found: Option<ConstVal> = None;
+            for v in values {
+                let cv = const_value(env, v, depth + 1)?;
+                match &found {
+                    None => found = Some(cv),
+                    Some(prev) if prev != &cv => return None,
+                    _ => {}
+                }
+            }
+            found
+        }
+        ExprKind::Unary(op, inner) => match (op.as_str(), const_value(env, inner, depth + 1)?) {
+            ("-", ConstVal::Num(n)) => Some(ConstVal::Num(-n)),
+            ("!", ConstVal::Bool(b)) => Some(ConstVal::Bool(!b)),
+            _ => None,
+        },
+        ExprKind::Binary(l, op, r) => {
+            let (a, b) = (
+                const_value(env, l, depth + 1)?,
+                const_value(env, r, depth + 1)?,
+            );
+            match (op.as_str(), a, b) {
+                ("+", ConstVal::Num(a), ConstVal::Num(b)) => Some(ConstVal::Num(a + b)),
+                ("-", ConstVal::Num(a), ConstVal::Num(b)) => Some(ConstVal::Num(a - b)),
+                ("*", ConstVal::Num(a), ConstVal::Num(b)) => Some(ConstVal::Num(a * b)),
+                ("/", ConstVal::Num(a), ConstVal::Num(b)) if b != 0.0 => Some(ConstVal::Num(a / b)),
+                ("%", ConstVal::Num(a), ConstVal::Num(b)) if b != 0.0 => Some(ConstVal::Num(a % b)),
+                _ => None,
+            }
+        }
+        _ => None,
+    }
+}
+
+/// The trace op that binds `name` to the very expression `value`.
+fn binding_op(ctx: &Ctx<'_, '_>, name: &str, value: &Expr) -> Option<usize> {
+    ctx.trace.ops.iter().position(|op| {
+        matches!(
+            &op.kind,
+            OpKind::Assign { target, value: Some(v) } if target == name && std::ptr::eq(*v, value)
+        )
+    })
+}
+
+/// Every call expression inside `e`.
+fn calls_in(e: &Expr, out: &mut BTreeSet<*const Expr>) {
+    if matches!(e.kind, ExprKind::Call { .. }) {
+        out.insert(e as *const Expr);
+    }
+    for c in e.children() {
+        calls_in(c, out);
+    }
+}
+
+/// Whether any op strictly between `from` and `to` can change program state.
+/// Conservative by design: every call counts, except the calls that are part
+/// of the binding or of the assertion themselves, and an assignment counts
+/// unless its value is a compile-time constant. The window is what makes
+/// snapshotting safe. When in doubt, do not substitute: a missed tautology is
+/// cheaper than a false "cannot fail".
+fn state_changes_between(
+    ctx: &Ctx<'_, '_>,
+    from: usize,
+    to: usize,
+    inert: &BTreeSet<*const Expr>,
+) -> bool {
+    ctx.trace.ops[from + 1..to].iter().any(|op| match &op.kind {
+        OpKind::Call(c) => !inert.contains(&(c.expr as *const Expr)),
+        OpKind::Assign { value, .. } => value.is_some_and(|v| !ctx.env.is_constant(v)),
+    })
+}
+
+/// The text of `e`, or of the one value a local is assigned. `stolen` and
+/// `100 * LAMPORTS_PER_SOL` are the same expression when `stolen` has exactly
+/// one assignment, even though a library constant inside it is not a literal.
+///
+/// Substituting a local for its initializer is only sound when re-evaluating
+/// the initializer at the assertion yields the value the local holds. That is
+/// false for a state read taken before a transaction: `let before =
+/// svm.get_account(&market).unwrap(); send(..); assert_eq!(svm.get_account(
+/// &market).unwrap(), before)` compares two reads of a value that the
+/// transaction may have changed. Substitution is allowed only when the
+/// initializer is a constant, or when no state-changing op lies between the
+/// binding and the assertion.
+fn resolved_text(
+    ctx: &Ctx<'_, '_>,
+    e: &Expr,
+    at: usize,
+    assert_calls: &BTreeSet<*const Expr>,
+) -> Option<String> {
+    if let ExprKind::Ident(name) = &e.kind
+        && let Some([one]) = ctx.env.assigns.get(name).map(Vec::as_slice)
+        // The single assignment must be the declaration's initializer. An
+        // assignment in a branch (`catch { failed = true }`) is not a
+        // constant expression, even when its value is one.
+        && ctx.env.declared.contains(&(*one as *const Expr as usize))
+    {
+        let pure = ctx.env.is_constant(one);
+        let mut inert = assert_calls.clone();
+        calls_in(one, &mut inert);
+        let unchanged = binding_op(ctx, name, one)
+            .is_some_and(|from| from < at && !state_changes_between(ctx, from, at, &inert));
+        if pure || unchanged {
+            return Some(compact(&one.text));
+        }
+    }
+    Some(compact(&e.text))
+}
+
+/// Whether `a <op> b` is statically true. `None` when a side is not
+/// evaluable, or the operator does not apply to the values.
+fn const_compare(op: &str, a: &ConstVal, b: &ConstVal) -> Option<bool> {
+    match (op, a, b) {
+        ("==", a, b) => Some(a == b),
+        ("!=", a, b) => Some(a != b),
+        ("<", ConstVal::Num(a), ConstVal::Num(b)) => Some(a < b),
+        ("<=", ConstVal::Num(a), ConstVal::Num(b)) => Some(a <= b),
+        (">", ConstVal::Num(a), ConstVal::Num(b)) => Some(a > b),
+        (">=", ConstVal::Num(a), ConstVal::Num(b)) => Some(a >= b),
+        _ => None,
+    }
+}
+
+/// An assertion that **always passes** because both sides are statically known.
+/// The operator matters: `assert_eq!(1, 1)` is a tautology, `assert_eq!(1, 0)`
+/// always fails and is a different defect, and `assert_ne!(1, 0)` always passes.
+fn tautology_of_pair(
+    ctx: &Ctx<'_, '_>,
+    a: &Expr,
+    b: &Expr,
+    op: &str,
+    at: usize,
+    assert_calls: &BTreeSet<*const Expr>,
+) -> Option<String> {
+    if resolved_text(ctx, a, at, assert_calls) == resolved_text(ctx, b, at, assert_calls) {
+        // `x == x` always passes; `x != x` and `x < x` always fail.
+        return matches!(op, "==" | "<=" | ">=")
+            .then(|| format!("both sides are `{}`", compact(&a.text)));
+    }
+    let (a_val, b_val) = (const_value(ctx.env, a, 0), const_value(ctx.env, b, 0));
+    let (Some(a_val), Some(b_val)) = (a_val, b_val) else {
+        // Two named constants may or may not be equal. Without evaluating
+        // them, do not claim the assertion cannot fail.
+        return None;
+    };
+    if const_compare(op, &a_val, &b_val) == Some(true) {
         return Some(format!(
             "`{}` and `{}` are both values the test wrote itself",
             compact(&a.text),
@@ -1055,17 +1252,30 @@ fn tautology_of_pair(env: &Env<'_>, a: &Expr, b: &Expr, same_fails: bool) -> Opt
     None
 }
 
-fn tautology_of_condition(env: &Env<'_>, cond: &Expr) -> Option<String> {
+fn tautology_of_condition(
+    ctx: &Ctx<'_, '_>,
+    cond: &Expr,
+    at: usize,
+    assert_calls: &BTreeSet<*const Expr>,
+) -> Option<String> {
     match &cond.kind {
         ExprKind::Lit(Lit::Bool(true)) => Some("the condition is the literal `true`".to_string()),
         // `assert.ok(false)` after a call that should have thrown always
         // fails: it is a deliberate failure, not a tautology.
         ExprKind::Lit(Lit::Bool(false)) => None,
         ExprKind::Binary(l, op, r) if COMPARE_OPS.contains(&op.as_str()) => {
-            tautology_of_pair(env, l, r, op == "!=" || op == "<" || op == ">")
+            tautology_of_pair(ctx, l, r, op, at, assert_calls)
         }
-        _ if env.is_constant(cond) => Some(format!("`{}` is a constant", compact(&cond.text))),
-        _ => None,
+        _ => match const_value(ctx.env, cond, 0) {
+            Some(ConstVal::Bool(true)) => Some(format!("`{}` is a constant", compact(&cond.text))),
+            Some(ConstVal::Num(n)) if n != 0.0 => {
+                Some(format!("`{}` is a constant", compact(&cond.text)))
+            }
+            Some(ConstVal::Str(s)) if !s.is_empty() => {
+                Some(format!("`{}` is a constant", compact(&cond.text)))
+            }
+            _ => None,
+        },
     }
 }
 
@@ -1076,16 +1286,20 @@ fn tautological_assertion(ctx: &Ctx<'_, '_>, out: &mut Vec<Raw>) {
             continue;
         }
         let base = c.name.strip_prefix("debug_").unwrap_or(&c.name);
+        let mut assert_calls = BTreeSet::new();
+        for a in c.args {
+            calls_in(a, &mut assert_calls);
+        }
         let reason = match base {
             "assert" => c
                 .args
                 .first()
-                .and_then(|cond| tautology_of_condition(ctx.env, cond)),
+                .and_then(|cond| tautology_of_condition(ctx, cond, i, &assert_calls)),
             "assert_eq" if c.args.len() >= 2 => {
-                tautology_of_pair(ctx.env, &c.args[0], &c.args[1], false)
+                tautology_of_pair(ctx, &c.args[0], &c.args[1], "==", i, &assert_calls)
             }
             "assert_ne" if c.args.len() >= 2 => {
-                tautology_of_pair(ctx.env, &c.args[0], &c.args[1], true)
+                tautology_of_pair(ctx, &c.args[0], &c.args[1], "!=", i, &assert_calls)
             }
             _ => None,
         };
@@ -1382,10 +1596,14 @@ fn no_baseline(ctx: &Ctx<'_, '_>, out: &mut Vec<Raw>) {
             } => {
                 let mut from = BTreeMap::new();
                 reads_in(op, env, value, true, &mut from);
-                let mut shallow = BTreeMap::new();
-                reads_in(op, env, value, false, &mut shallow);
-                for (r, subject) in shallow {
-                    reads.push((i, r, subject));
+                // Record the measurements this assignment reads at this op.
+                // Deep reads matter: `let before = svm.get_balance(&who)` and
+                // `let before = await provider.connection.getBalance(who)` are
+                // both measurements, and the earlier shallow read skipped a
+                // top-level call entirely, so the baseline never entered
+                // `reads` and RG10 reported a baseline that existed.
+                for (r, subject) in &from {
+                    reads.push((i, r.clone(), subject.clone()));
                 }
                 let mut names = BTreeSet::new();
                 idents_in(value, &mut names);
@@ -1400,12 +1618,15 @@ fn no_baseline(ctx: &Ctx<'_, '_>, out: &mut Vec<Raw>) {
         }
     }
 
-    let attacks: Vec<usize> = ctx
-        .txs
-        .iter()
-        .map(|t| t.op)
-        .filter(|&i| ctx.is_exploit(i))
-        .collect();
+    // The attack window is the model's exploit-phase transaction steps. When
+    // the model has none (a bare `svm.send_transaction(tx)` whose transaction
+    // is not built where the trace can see it, or a Rust unit test that calls
+    // program functions directly), fall back to the trace's transactions.
+    let mut attacks: Vec<usize> = ctx.model.exploit_transactions().map(|s| s.op).collect();
+    if attacks.is_empty() {
+        attacks = ctx.txs.iter().map(|t| t.op).collect();
+    }
+    attacks.sort_unstable();
     let Some(&first_attack) = attacks.first() else {
         return;
     };
@@ -1675,4 +1896,120 @@ pub fn drives_harness(trace: &Trace<'_>) -> bool {
         op.call()
             .is_some_and(|c| super::harness::event(c).is_some())
     }) || (trace.dialect == Dialect::Rust && trace.calls().any(|(_, _, c)| is_program_call(c)))
+}
+
+#[cfg(test)]
+mod phase_and_tautology_tests {
+    use super::*;
+    use rg_model::project::Project;
+
+    fn with_trace(path: &str, src: &str, f: impl FnOnce(&Trace<'_>)) {
+        let project = Project::from_sources(&[(path, src)]);
+        let file = project.units[0].solana.as_ref().expect("a solana file");
+        let scopes = super::super::trace::Scopes::new(&project);
+        let test = file.functions.iter().find(|f| f.test).expect("a test");
+        let tr = super::super::trace::build(&scopes, 0, test);
+        f(&tr);
+    }
+
+    fn raws(path: &str, src: &str) -> Vec<Raw> {
+        let project = Project::from_sources(&[(path, src)]);
+        let file = project.units[0].solana.as_ref().expect("a solana file");
+        let scopes = super::super::trace::Scopes::new(&project);
+        let test = file.functions.iter().find(|f| f.test).expect("a test");
+        let tr = super::super::trace::build(&scopes, 0, test);
+        let env = Env::new(&project, &tr);
+        let declared = crate::solana::Declared::default();
+        let ctx = Ctx::new(&project, &tr, &env, "test", None, &declared);
+        check_test(&ctx)
+    }
+
+    #[test]
+    fn a_harness_event_alone_drives_a_test() {
+        with_trace(
+            "tests/t.rs",
+            r#"
+            #[test]
+            fn test_a() {
+                let mut svm = LiteSVM::new();
+                svm.airdrop(&attacker.pubkey(), 1).unwrap();
+            }
+            "#,
+            |tr| assert!(drives_harness(tr), "an airdrop is a harness event"),
+        );
+    }
+
+    #[test]
+    fn a_direct_program_call_alone_drives_a_rust_test() {
+        with_trace(
+            "tests/t.rs",
+            r#"
+            #[test]
+            fn test_a() {
+                let result = crate::instruction::set_admin(&attacker, 1);
+                assert!(result.is_ok());
+            }
+            "#,
+            |tr| assert!(drives_harness(tr), "a direct program call is a PoC"),
+        );
+    }
+
+    #[test]
+    fn a_typescript_unknown_call_with_no_harness_event_is_not_a_poc() {
+        with_trace(
+            "tests/t.ts",
+            r#"
+            import { Connection } from "@solana/web3.js";
+            it("reads", async () => {
+              helperFn("x");
+            });
+            "#,
+            |tr| {
+                assert_eq!(tr.dialect, Dialect::TypeScript);
+                assert!(
+                    !drives_harness(tr),
+                    "a direct call in TypeScript is not a harness event"
+                );
+            },
+        );
+    }
+
+    #[test]
+    fn a_deliberate_false_assertion_is_not_reported_as_a_tautology() {
+        let out = raws(
+            "tests/t.rs",
+            r#"
+            #[test]
+            fn test_a() {
+                let mut svm = LiteSVM::new();
+                svm.airdrop(&attacker.pubkey(), 1).unwrap();
+                assert!(false);
+                assert!(true);
+            }
+            "#,
+        );
+        let rg09: Vec<&Raw> = out.iter().filter(|r| r.rule == "RG09").collect();
+        assert_eq!(rg09.len(), 1, "only `assert!(true)` is a tautology");
+        assert!(rg09[0].evidence.contains("true"), "{}", rg09[0].evidence);
+    }
+
+    #[test]
+    fn a_constant_division_is_evaluated() {
+        let out = raws(
+            "tests/t.rs",
+            r#"
+            #[test]
+            fn test_a() {
+                let mut svm = LiteSVM::new();
+                svm.airdrop(&attacker.pubkey(), 1).unwrap();
+                assert_eq!(4 / 2, 2);
+            }
+            "#,
+        );
+        assert!(
+            out.iter().any(|r| r.rule == "RG09"),
+            "4 / 2 == 2 is statically true: {:?}",
+            out
+        );
+    }
 }

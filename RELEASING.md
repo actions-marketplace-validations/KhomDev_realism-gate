@@ -197,12 +197,27 @@ Run from a clean checkout of `main`.
    The Directory plugin versions in `plugin-directory/.claude-plugin/plugin.json`
    and the `realism-gate-lite` marketplace entry move in the same commit;
    `tests/plugin_directory.rs` fails if they disagree with the crate.
+   **Bump every crate whose source changed.** The root version is not enough:
+   each workspace crate that is published separately carries its own version,
+   and a changed crate that keeps its old number leaves crates.io serving the
+   old source under that number (`rg-frontend-rust` stayed at 1.5.0 through the
+   `syn` 3 change, found in R4). Run the check and bump what it names, in the
+   crate's `Cargo.toml` and in the `[workspace.dependencies]` entry in the root
+   `Cargo.toml`:
+   ```bash
+   scripts/check-crate-versions.sh   # compares against the newest v* tag
+   ```
+   It exits 1 and lists each crate whose `src/`, `build.rs` or dependency lines
+   changed since the tag while its version did not. The dry run (below) repeats it.
 7. Add the changelog entry under the new version and move the `[Unreleased]`
    comparison link.
 8. If the README examples, the claims block or the golden card changed:
    `REALISM_GATE_BLESS=1 cargo test --test docs`, then `cargo test --test docs`
    without the variable to prove the blocks are current.
-9. Commit, push `main`, and wait for CI to be green.
+9. Commit on a release branch, open the PR, and merge it when the required
+   checks are green. `main` is protected (PR required, all required checks);
+   a direct push to `main` is refused. Do not create the tag until the merge is
+   on `main` and its CI is green.
 10. Run the dry run above and wait for every job, including the three install
     tests, to pass.
 11. Create the annotated tag and push it:

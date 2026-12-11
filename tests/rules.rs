@@ -366,6 +366,15 @@ fn rust_rg09_tautological_assertion() {
 }
 
 #[test]
+fn rust_rg09_pure_locals_after_a_transaction_still_fire() {
+    // A1: substituting a constant local is sound even across a transaction.
+    expect(
+        "tests/fixtures/bad/RG09_pure_locals.rs",
+        &[("RG09", Warn, 26), ("RG09", Warn, 27)],
+    );
+}
+
+#[test]
 fn rust_rg10_no_baseline() {
     expect(
         "tests/fixtures/bad/RG10_no_baseline.rs",
@@ -403,6 +412,26 @@ fn ts_rg03_payer_is_deployer() {
         "tests/fixtures/bad/RG03_payer_is_deployer.ts",
         &[("RG03", Note, 14)],
     );
+}
+
+/// The binding spec treats a grant signed by a role holder as a harness
+/// grant, even when the grant happens in the exploit. L19 labelled this class
+/// false-positive ("the exploit is the admin action"); the project's F1
+/// binding tests require the flag. The disagreement is an adjudication
+/// question, recorded here rather than coded away: RG01 stays, and the plan
+/// drops it from the default profile until a second reader decides.
+#[test]
+fn rg01_still_fires_on_an_exploit_grant_per_the_binding_spec() {
+    for path in [
+        "tests/fixtures/regression/RG01_exploit_grant.rs",
+        "tests/fixtures/regression/RG01_exploit_grant.ts",
+    ] {
+        let rules: Vec<String> = run(&[path], None).into_iter().map(|(r, ..)| r).collect();
+        assert!(
+            rules.iter().any(|r| r == "RG01"),
+            "{path}: RG01 missing in {rules:?}"
+        );
+    }
 }
 
 #[test]
@@ -450,6 +479,27 @@ fn ts_rg10_no_baseline() {
     expect(
         "tests/fixtures/bad/RG10_no_baseline.ts",
         &[("RG10", Warn, 19)],
+    );
+}
+
+/// The setup-word fallback must not demote the attack itself. The same PoC as
+/// `RG10_no_baseline.ts` with the exploit instruction renamed
+/// `initializeWithdraw`: 1.5.4 reported nothing here.
+#[test]
+fn ts_rg10_setup_word_exploit() {
+    expect(
+        "tests/fixtures/bad/RG10_setup_word_exploit.ts",
+        &[("RG10", Warn, 19)],
+    );
+}
+
+/// The same with an ordinary setup call before the renamed exploit: 1.5.5
+/// reported nothing here.
+#[test]
+fn ts_rg10_setup_word_exploit_after_setup() {
+    expect(
+        "tests/fixtures/bad/RG10_setup_word_exploit_after_setup.ts",
+        &[("RG10", Warn, 20)],
     );
 }
 

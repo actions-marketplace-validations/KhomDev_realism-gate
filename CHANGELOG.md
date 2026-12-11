@@ -8,7 +8,404 @@ may change in any minor release.
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-09
+
+Minor release, milestone "C1 v2 setup gate and --fail-on gate". Two changes
+are visible to users. First, the TypeScript setup gate now reads which
+instructions a test sends, so rule findings on TypeScript tests change.
+Second, `--fail-on` now fails on findings that it could not fail on before.
+No rule id, rule severity, flag, default `--fail-on`, JSON field or archive
+layout changed. The exit code changes only where `--fail-on` was broken.
+
+### Changed
+
+- **C1 v2: the TypeScript setup gate reads the instructions a test sends**
+  (`crates/rg-frontend-ts/src/parse_ts.rs`, PR #90). A test counts as setup for
+  later tests only when every `program.methods.<ix>(..)` call it makes is a
+  configuring instruction. The match is on whole words, so `asset`, `offset`,
+  `refund` and `settle` no longer match `set`. A test whose title says
+  exploit, attack, insecure, vulnerable, drain or steal is never setup. A body
+  with no `program.methods` call keeps the old reading. This is a
+  rule-behaviour change. It was pre-registered in
+  `eval/recall/AMENDMENT-R5-C1-V2-PREREG.md` and measured in
+  `eval/recall/B3-C1-V2-EVALUATION-2026-12-03.md`:
+  - Ungated mutation recall, TypeScript: RG08 48/68 to 49/68, RG09 38/68 to
+    49/68.
+  - 708-file corpus delta, blind labels: 16 findings added (4 TP, 12 FP) and
+    7 removed (1 TP, 6 FP). Most added FPs come from the tool flagging
+    functional and integration tests that are not PoCs (RG02, RG03). The
+    removed TP is `1_woofi_swap.ts:354` `swap_from_usdc_to_sol`. That test
+    makes real swaps with no assertion of its own, and the asserts it inherits
+    now suppress RG08.
+  - Blind-spot set: the three new gate pairs are caught 5/6, up from 0/6.
+    Across the whole set, direct is 14/20 to 17/20 and blind is 13/20 to
+    15/20.
+
+### Fixed
+
+- **`--fail-on` now gates on the severity a rule raised, not the
+  floor-capped level it prints.** Since the RG-A5 precision floor every
+  unmeasured rule ships `note`, so `--fail-on warn`/`error` (and the default
+  `--fail-on error`) could never fail a build. A planted fake PoC passed the
+  gate while the finding printed "raised error, shipped note". A
+  finding now carries a gate severity — its raised level, or its `--severity`
+  override — and `Report::fails` compares that, so `--fail-on warn` fails on a
+  raised-`warn` or `error` finding even though it prints as a note. The printed
+  severity and the JSON `measured` record are unchanged, and `--severity
+  RULE=LEVEL` still overrides both the printed level and the gate. Exit codes
+  in `tests/golden/manifest.json` move accordingly; no stdout byte changes.
+
+### Library API
+
+- `rg_ir::finding::Finding` gains a public `gate: Severity` field. It is
+  `#[serde(skip)]`, so no report output changes. Code that builds a `Finding`
+  with a struct literal must set it. The library crates carry no API stability
+  guarantee outside `realism-gate` (see RELEASING.md).
+
+## [1.5.9] - 2026-12-04
+
+Patch release. No rule, severity, flag, default, exit code or archive layout
+changed, and no existing report field changed. The visible output change is
+the new `skipped` report: a `note`-level line per skipped test, a text-summary
+suffix, and two added JSON fields (`summary.skipped` and a top-level
+`skipped_tests` array). By design it changes no finding and no `--fail-on`
+outcome. The setup gate itself is
+**not** changed in this release (C1 v2 is measured in PR #90, awaiting
+approval); it is listed under Known limits.
+
 ### Added
+
+- **A test the rules do not read is reported, not dropped in silence.** When
+  `check` skips a Solana test — the frontend read it as setup for the tests
+  after it, or it drives no harness — it now prints a `note`-level
+  `skipped` line per test with the reason, the JSON summary gains a `skipped`
+  count and a top-level `skipped_tests` array (`file`, `suite`, `test`,
+  `reason`), and the text summary counts them (`2 tests, 1 not read`). Before,
+  such a test was silently removed from the test count, so a run on a PoC that
+  calls `initialize` and is misclassified as setup showed `0 findings` with no
+  hint that no rule looked at it. It changes no finding and no exit status:
+  `--fail-on` ignores a skipped note. `check_test` now shares one gate with
+  `rg_rules::solana::gate`, and that gate builds the `Env` with the declared
+  actors, as `check_test` does (review item 5). Covered by
+  `a_setup_test_that_later_tests_build_on_is_their_setup`,
+  `a_test_that_drives_no_harness_is_reported_with_its_reason` and
+  `the_text_report_names_the_skipped_tests_and_the_summary_line` in
+  `tests/typescript.rs`. The 708-file solana-poc-v6 corpus finding count is
+  unchanged (319 = 319, 759 skipped tests now reported).
+
+- **`realism-gate mutate --no-gate`** (hidden, development only): the recall
+  generator's second pass edits the tests the rules do not read too, and labels
+  each such mutant `gated: true` with the gate's reason. The first pass — over
+  the tests the rules read — is unchanged, so the gated recall table cannot
+  move. `eval/recall/run.py --no-gate` writes `results-r4-ungated.*`, which the
+  committed `--check --no-gate` reproduces. The old ungated table (RG08
+  TypeScript 22/22, Rust 8/8, vs 43/43 and 7/7 gated) came from the generator
+  before the gate reached `mutate` (`b61e18c`): its file-wide RG08 predicate
+  refused a setup test's mutant whenever a sibling PoC test kept an assertion,
+  so turning the gate "off" dropped mutants instead of adding them. Explained
+  and reproduced in `eval/recall/AMENDMENT-R4-2026-12-02.md` ("R5
+  reproduction").
+
+### Changed
+
+- **A file with broken line endings is reported, not read in silence.** A
+  source that uses `CR CR LF` (what a naive Windows text-mode rewrite of a
+  CRLF file produces) or a lone `CR` with no `LF` is now reported as a
+  `warning` naming the ending and the number of lines it reads as on `LF`, in
+  the same list as an unparseable file. Before, such a file parsed as one long
+  line and the tool said nothing, so "0 findings" looked clean. Standard `LF`
+  and `CRLF` are unchanged and stay silent. It changes no finding and no exit
+  status (the warning is a parse-level note, not a finding). Covered by
+  `a_cr_cr_lf_or_lone_cr_file_records_a_warning` and
+  `the_warning_reaches_the_report_and_changes_no_finding` in
+  `crates/rg-model/src/project.rs`.
+- **`scripts/check-crate-versions.sh` also catches a workspace-dependency
+  bump.** A crate that uses `dep.workspace = true` now fails the release check
+  when `dep`'s version in the root `[workspace.dependencies]` changed since the
+  base tag and the crate was not bumped — the `syn` 3 case (found in R4) was
+  caught before only because `parse_rust.rs` also changed. An internal crate's
+  path dependency bump does not force its dependents to republish. Verified on a
+  throwaway branch: a `syn` bump flags `rg-frontend-rust` and `rg-program`; an
+  `rg-ir` (path) bump flags neither.
+- **`RELEASING.md` step 9** now says to commit on a release branch, open the
+  PR, and merge when green (`main` is protected; a direct push is refused),
+  instead of "commit, push `main`".
+
+### Tests
+
+- **The setup gate's mutants are all killed.** `cargo-mutants` over
+  `crates/rg-rules/src/solana/mod.rs` with the workspace test target reports
+  0 missed, 0 timeout (12 caught, 8 unviable). Recorded with the four R4
+  `cargo-mutants` CI run ids — all four were **cancelled**, so the CI had no
+  mutation outcome to record — in `eval/mutation/BASELINE.md` ("cargo-mutants on
+  the R4 pull requests"). `src/mutate.rs`'s ~250 mutants are recorded, not
+  individually justified, by the same rule as the `rg-rules` survivors.
+
+### Known limits
+
+- **The TypeScript setup gate is unchanged and is the largest known recall
+  limit.** A TypeScript test whose body calls `program.methods.initialize(..)`
+  and names no attacker is read as setup for the tests after it, so every rule
+  skips it. On the recall corpus this silences real exploit tests. With the
+  gate as shipped, RG09 TypeScript mutation recall on the ungated table is
+  **38/68** rather than the gated 41/41; the gated number is conditional on the
+  tool reading the test. A measured fix (C1 v2: read the instructions a test
+  sends, whole-word, and never treat an exploit-titled test as setup) is in PR
+  #90 with the B3 evaluation; it is not merged. Skipped tests are now reported
+  (see Added), so a user sees what was not read.
+- The `skipped` field and `skipped_tests` array are new output; a consumer that
+  validated JSON against `docs/output-schema.json` strictly (`additionalProperties:
+  false` at the summary level) must accept the new `skipped` property. It is
+  additive within schema 1.
+
+## [1.5.8] - 2026-12-02
+
+### Fixed
+
+- **The policy-file containment check resolves symlinks, junctions and `..`,
+  and probes the file system for case sensitivity.** `--declaration` and
+  `--config` must live outside the tree under review. The check compared
+  absolute spellings, so a symlink or Windows junction from outside the
+  checkout into it, or a `..` segment, could name a policy file inside the
+  repository and have it applied; on macOS, where APFS is case-insensitive by
+  default, a differently-cased path was treated as outside too. Both paths are
+  now canonicalized (symlinks and junctions resolved, `.`/`..` removed) before
+  the comparison, and case is ignored exactly when the file system holding the
+  checkout is probed to be case-insensitive. Covered by the filesystem tests
+  in `policy_path_tests` (`src/cli.rs`): a symlink file and directory from
+  outside into the repo, a Windows junction, `..` in both directions, a
+  sibling with the same prefix, and a casing variant checked against the
+  probe. `SECURITY.md` now states the threat model of the check.
+
+- **RG02 is silent on a file the tool, not the author, made a test.** The same
+  rule RG08 has had since 1.5.7: a top-level script or an unasked fragment has no
+  `it()`/`#[test]`; the frontend supplies the boundary, and RG02 no longer
+  judges the "test" it drew. No finding changes on the 708 `.rs`/`.ts` files of
+  the solana-poc-v6 corpus (319 findings before and after). Covered by
+  `tests/typescript.rs`.
+- **`rg-frontend-rust` is republished as 1.5.1.** The syn 3 match-guard change
+  was in the 1.5.7 tag but the crate stayed at 1.5.0, so crates.io served the
+  old source under that number. `scripts/check-crate-versions.sh` now fails the
+  release `verify` job when a crate's source changed under an unchanged version.
+
+### Added
+
+- **`realism-gate mutate`** (hidden, development only): generates structural
+  mutants of a PoC test (drop an assertion, make it same-valued, drop a
+  baseline, unpin a fork) for the recall harness in `eval/recall`. It does not
+  change `check` output. The harness was corrected after review
+  (`eval/recall/AMENDMENT-R4-2026-12-02.md`, `eval/recall/R4-FINDINGS.md`):
+  negated assertions and matcher chains are no longer rewritten, tests the
+  rules do not read are refused and counted, and every miss is read before a
+  number is reported. Also `eval/blindspot`, 34 hand-built blind-spot cases.
+- `rg-model` 1.5.8 and `rg-rules` 1.5.8 republish with a test and the RG02 change
+  respectively; `rg-model` has no behaviour change.
+
+## [1.5.7] - 2026-12-02
+
+### Fixed
+
+- **RG09 does not treat a local assigned only in a `catch` or branch as a
+  constant.** `let failed; try { .. } catch { failed = true }; assert.isTrue(failed)`
+  was reported as "`failed` is a constant", although the assertion fails when
+  the call succeeds: the assignment runs only in the branch. The IR flattens
+  branches and the constant check read the single assignment. A local is now a
+  constant only when its value is the declaration's initializer
+  (`let a = 1; assert_eq!(a, 1)` still fires); an assignment after the
+  declaration is not, even when it is the only one and its value is a literal.
+  Covered by `a_local_assigned_only_in_a_catch_is_not_a_constant` and
+  `a_local_initialized_with_a_constant_is_still_a_tautology` in
+  `tests/typescript.rs`.
+- **RG08 is silent on a file the tool, not the author, made a test.** A
+  top-level script (`scripts/setup.ts`, `solve.ts`) has no `it()`/`#[test]`;
+  the frontend read it as one script test, and RG08 then reported that the
+  "test" asserts nothing. The suite name made the false positive visible as
+  `setup::fragment` or a script's `main`. A test whose boundary the tool
+  supplied is now marked synthetic, and RG08 skips it. `--fragment` is the
+  operator saying the file is a test body, so that boundary is theirs and RG08
+  still fires there; a `.rs`/`.ts`/`.js` file given explicitly without the flag
+  is still read as a fragment, but RG08 does not judge it. Covered by
+  `a_top_level_script_with_no_test_is_not_flagged_for_asserting_nothing` and
+  `an_auto_detected_fragment_is_not_flagged_for_asserting_nothing` in
+  `tests/typescript.rs`.
+- **A policy file inside the repository is refused regardless of path
+  casing on Windows.** `--declaration` and `--config` must live outside the
+  tree under review, but the containment check compared paths
+  case-sensitively. `git rev-parse --show-toplevel` reports the on-disk
+  casing while the process's current directory can be spelled differently, so
+  entering the checkout with a different case (for example `desktop` for
+  `Desktop`) let a `realism.yaml` inside the repository be applied. The check
+  now compares case-insensitively on Windows. Covered by
+  `policy_path_tests` in `src/cli.rs`.
+- **RG09 no longer calls a snapshot taken before the attack a tautology.**
+  The 1.5.4 change "a local assigned the same expression is compared as that
+  expression" substituted a local's initializer without checking whether state
+  could change in between. `let before = svm.get_account(&market).unwrap();
+  send(..); assert_eq!(svm.get_account(&market).unwrap(), before)` was reported
+  as "both sides are `svm.get_account(&market).unwrap()`", although the
+  transaction may have changed the account and the assertion can fail. A local
+  is now substituted only when its initializer is a compile-time constant, or
+  when no state-changing op lies between the binding and the assertion. The
+  snapshot shape accounted for 669 of the 693 RG09 findings on the pinned
+  Solana corpus, all 669 in one source; RG09 is now silent on it. A constant
+  local such as `let a = 1; assert_eq!(a, 1)` is still reported. Covered by
+  `tests/rg09_state_change.rs`, the RG09 snapshot fixtures in Rust, TypeScript
+  and Solidity, and a property test that inserts a state-changing call between
+  the binding and the assertion.
+- **RG02 now sees a privileged prank inside a function of a contract the PoC
+  defines in its own file.** `op.act()` where `act` does
+  `vm.prank(owner); vault.setFee(0)` used to stop at the external call, so only
+  RG08 fired. RG02 now reads that function's body (and same-contract calls it
+  makes) for a sender switch to a privileged address, and reports it at the
+  prank's own line. Only contracts defined in the test's own file are read; an
+  imported dependency's body is never followed. RG02 is the only rule that
+  changes: the test's other findings do not move. Covered by
+  `privileged_address_aliased_through_a_helper_contract` in
+  `tests/adversarial.rs` (previously `#[ignore]`d). The golden manifest is
+  byte-identical, and the corpus counts are unchanged (no committed fixture,
+  DeFiHackLabs file or DeFiVulnLabs file has this shape).
+- **A privileged prank reached through `abi.encode`/`abi.decode` is reported as
+  RG02.** `address who = abi.decode(abi.encode(admin), (address)); vm.prank(who)`
+  was not treated as a prank to the privileged `admin`: the identity pass
+  followed a plain alias to another variable but not the ABI wrapper around the
+  same value, so only RG08 fired. `rg-model`'s alias follow now peels
+  `abi.encode(x)`, `abi.encodePacked(x)` and `abi.decode(x, (T))` down to the
+  value they carry; a call that combines several values is left alone. Covered
+  by `privileged_address_round_tripped_through_abi_encode_decode` in
+  `tests/adversarial.rs` (previously `#[ignore]`d) and a unit test in
+  `rg-model`. The golden manifest is byte-identical: no committed fixture uses
+  the shape.
+- `rg-model` changed and is re-published at the next release. `rg-ir` gains
+  `Function::synthetic` and `Op::decl`, `rg-frontend-ts` sets the synthetic
+  boundary on a script, and `rg-rules` reads both; all four move to 1.5.7
+  (`rg-ir` and `rg-frontend-ts` to 1.5.1, `rg-rules` to 1.5.6).
+  `rg-render` moves with the tool version.
+
+### Changed
+
+- **`syn` 3.0.10** (from 2.0.119) parses Rust tests. syn 3 removes
+  `Arm::guard` and carries a match guard as `Pat::Guard` on the arm's
+  pattern; `rg-frontend-rust` now reads it from there, so guards are lowered
+  as before. No output change: every golden case is byte-identical. syn 3.0.10
+  declares rust-version 1.71, so the MSRV stays 1.95. Supersedes Dependabot
+  PR #56, which did not compile.
+- `rg-frontend-rust` changed, so it is re-published at the next release
+  (its own version is still 1.5.0).
+
+## [1.5.6] - 2026-12-01
+
+Fixes only. No new rule, flag, default, severity or archive layout. Output
+changes only on tests whose last exploit transaction is named with a setup
+word; every committed golden case other than the two new fixtures is
+byte-identical.
+
+### Fixed
+
+- **The setup-word fallback no longer demotes the attack itself.** A step
+  whose instruction name carries a setup word (`init`, `create`, `fund`,
+  `update config`, ...) is treated as setup even when the position rule put
+  it in the exploit. Applied per step, that also moved the *last* exploit
+  transaction into setup when its name happened to carry such a word, and
+  RG10 went silent on a PoC with no before-value: in 1.5.4 when the renamed
+  call was the test's only transaction, and in 1.5.5 once an ordinary setup
+  call preceded it (1.5.5's no-exploit-step fallback hid the first shape, not
+  the cause). The fallback now runs once every step exists, in
+  `rg_model::exploit::apply_setup_words`, and demotes a transaction only when
+  an exploit transaction follows it; a non-transaction step keeps the old
+  behaviour. A setup-word step before the attack (`fund_attacker`, then
+  `withdraw`) is still setup.
+- **What else changes on those tests.** The same demotion could leave a test
+  with no exploit step at all, and the rules then fell back to treating
+  every op as the exploit. Such tests now get the phase the model computes:
+  a spurious RG08 on a test whose renamed last call was demoted goes away,
+  and an RG04 that fired only through that fallback (a write after a
+  `fund_*` step, then a renamed last call) no longer does. That second
+  result matches what every 1.5.x release already reports when the last call
+  is not renamed: since 1.5.4, a write after a setup-word step is a setup
+  write and RG04 does not report it. That narrowing can miss a state cheat
+  placed right after a `fund_*`-named step; it is a known limitation of the
+  1.5.4 RG04 change, not introduced here.
+- Regression coverage: `tests/fixtures/bad/RG10_setup_word_exploit.ts` and
+  `RG10_setup_word_exploit_after_setup.ts` (RG10 must fire on both), and
+  `a_setup_word_never_demotes_the_last_exploit_transaction` in
+  `tests/phase_identity.rs`. The golden manifest gains the two fixtures'
+  cases and the `tests/fixtures/bad` directory cases that now include them;
+  every other golden case is byte-identical.
+
+### Library crates
+
+- `rg-model` changed and is re-published at 1.5.6; `rg-render` moves with the
+  tool version. `rg-rules` did not change and stays at 1.5.5.
+
+## [1.5.5] - 2026-12-01
+
+One phase/identity source of truth. No new rule, flag, default, severity,
+archive layout or output change: the golden manifest is byte-identical before
+and after.
+
+### Changed
+
+- **The exploit model is the one phase source.** `TestModel::phase_at(op)`
+  returns a step's own phase, or, for a write or an assertion, the phase of
+  the step it sits inside; `op_is_exploit(op)` is the single question a rule
+  asks (`Phase::Check`, after the measured window, is not the exploit);
+  `exploit_transactions()` is RG10's attack window. The setup-word fallback
+  (`init`/`create`/`fund`/`update config`/…) moved into the model and is
+  applied once, where the phase is computed.
+- **The Solana rules read the model instead of re-deriving the phase.**
+  `Ctx::first_exploit_step`, `Ctx::step_says_setup`, `says_setup`,
+  `find_exploit_start`, the rule-level `SETUP_TX_WORDS` and `instruction_words`
+  are deleted; RG02/RG03/RG04/RG06/RG08/RG09/RG10 call `model`'s phase. One
+  documented private shim reproduces the trace boundary only when the model
+  has no exploit step at all (an assertion-only TypeScript test).
+- **The disputed RG01/RG03/RG10 cases are unchanged.** An admin grant that is
+  the exploit, a wallet-admin `pause`, and an absolute-threshold reserve claim
+  keep their current outcomes; the disagreement with a single human label is
+  recorded in `tests/phase_identity.rs`, not coded away. The pre-registered
+  binding contract (`tests/f1_binding.rs`, 26 tests) is untouched.
+
+### Library crates
+
+- `rg-model` and `rg-rules` changed, so both are re-published at 1.5.5 (their
+  code changed; the internal API has no stability guarantee). `rg-render`
+  moves with the tool version as always. The other libraries stay at 1.5.0.
+
+## [1.5.4] - 2026-11-30
+
+Fixes only. No new rule, flag, default, severity or archive layout.
+
+### Fixed
+
+- **RG09 evaluates a constant comparison instead of treating any two
+  constants as a tautology.** `assert_eq!(1, 0)` and `expect(1).toBe(0)` can
+  fail and are no longer reported; `assert_ne!(1, 0)` can never fail and now
+  is. A named constant is evaluated through its single assignment where the
+  value is known, and a local assigned the same expression is compared as
+  that expression.
+- **RG10 records a baseline assigned directly from a measurement call.**
+  `let before = svm.get_balance(..)` and
+  `const before = await provider.connection.getBalance(..)` are reads, not
+  invisible setup. The read log uses the full expression, so a baseline that
+  is a direct call is no longer reported as missing.
+- **RG10, RG04 and RG06 use the exploit model's transaction phase.** A step
+  whose own name says `fund`/`init`/`update config` is setup; a call that is
+  not a transaction no longer becomes the exploit boundary. This removes the
+  direct-baseline and setup-write false positives without changing the binding
+  rules' true positives.
+- **RG04 and RG06 report only fabricated protocol state, not setup fixtures.**
+  RG04 requires an exploit-phase write that a later assertion reads. RG06
+  suppresses a balance whose token owner is a user or victim, and a
+  one-lamport fixture written in setup. A token balance of the protocol's own
+  account is still reported in setup, because the fabricated vault balance is
+  the cheat the rule is for. The setup-write expectations in `class3`,
+  `class4` and the inline-allow fixture were updated to the narrowed meaning.
+
+### Also in 1.5.4 (recorded late)
+
+These shipped in v1.5.4 but were listed under Unreleased until
+2026-12-01. They change only the Anthropic Directory plugin, not the CLI.
+
+#### Added
 
 - **Anthropic Directory plugin** at `plugin-directory/`: the skill (worded so
   the agent does not run the CLI) and read-only commands (`allowed-tools` is
@@ -17,7 +414,7 @@ may change in any minor release.
   `plugin/` is unchanged. `tests/plugin_directory.rs` pins the Directory
   rules. The marketplace lists it as `realism-gate-lite`.
 
-### Fixed
+#### Fixed
 
 - **The Directory plugin README no longer names the icon file.** The
   Anthropic Directory validator treats an image path in `README.md` as
@@ -1171,7 +1568,14 @@ First release.
 - A pinned public-corpus benchmark (`scripts/bench-corpus.sh`,
   `bench/defihacklabs.json`, `docs/benchmark.md`), re-measured in CI.
 
-[Unreleased]: https://github.com/KhomDev/realism-gate/compare/v1.5.3...HEAD
+[Unreleased]: https://github.com/KhomDev/realism-gate/compare/v1.6.0...HEAD
+[1.6.0]: https://github.com/KhomDev/realism-gate/compare/v1.5.9...v1.6.0
+[1.5.9]: https://github.com/KhomDev/realism-gate/compare/v1.5.8...v1.5.9
+[1.5.8]: https://github.com/KhomDev/realism-gate/compare/v1.5.7...v1.5.8
+[1.5.7]: https://github.com/KhomDev/realism-gate/compare/v1.5.6...v1.5.7
+[1.5.6]: https://github.com/KhomDev/realism-gate/compare/v1.5.5...v1.5.6
+[1.5.5]: https://github.com/KhomDev/realism-gate/compare/v1.5.4...v1.5.5
+[1.5.4]: https://github.com/KhomDev/realism-gate/compare/v1.5.3...v1.5.4
 [1.5.3]: https://github.com/KhomDev/realism-gate/compare/v1.5.2...v1.5.3
 [1.5.2]: https://github.com/KhomDev/realism-gate/compare/v1.5.1...v1.5.2
 [1.5.1]: https://github.com/KhomDev/realism-gate/compare/v1.5.0...v1.5.1
