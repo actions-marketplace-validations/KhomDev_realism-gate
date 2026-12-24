@@ -8,6 +8,51 @@ may change in any minor release.
 
 ## [Unreleased]
 
+## [1.8.0] - 2026-12-24
+
+Minor release, milestone "hidden pranks". **Two things to check before you
+upgrade:** the licence changed, and a PoC that hides a prank in a low-level call
+now fails the default gate. No rule id, flag, default `--fail-on`, JSON field or
+archive layout changed.
+
+Not fixed in this release: the same prank written as `vm.prank(owner)` still
+raises warn, so the default gate passes it. Use `--fail-on warn` to block both.
+
+### Changed (licence)
+
+- **The licence is now MITNC-1.0 instead of MIT** (#112): MIT with an exclusion
+  for Anthropic, PBC and its affiliates. The text is in `LICENSE`. It has no SPDX
+  identifier, so licence scanners will report it as custom. Versions up to 1.7.0
+  stay MIT. Every library crate carries the new file, so all of them move to
+  1.8.0.
+
+### Changed (severity)
+
+- **A prank hidden in a low-level call now fails the default gate. This is a
+  behaviour change.** RG02 raised warn for
+  `address(vm).call(abi.encodeWithSignature("prank(address)", owner))`, as it
+  does for `vm.prank(owner)`, so `check` exited 0 under the default
+  `--fail-on error`. It now raises error for the encoded form, in the test and in
+  a contract the PoC defines. When one address is pranked both ways, the finding
+  is an error and points at the encoded call. `vm.prank(owner)` and a prank
+  through an alias of the interface (`Vm z = Vm(address(vm))`) still raise warn.
+  No finding is added or removed. None of the 1,021 distinct test files in
+  the three opened Solidity corpora uses the encoded form, so its precision is
+  unmeasured.
+  To keep the old result: `--severity RG02=warn`.
+
+### Fixed
+
+- **RG02 sees `vm.startPrank(owner)` inside a contract the PoC defines.**
+  `vm.prank`, `hoax`, `startHoax` and `changePrank` there were read, but
+  `startPrank` was left out, so the step raised nothing. **This is a
+  rule-behaviour change**: RG02 can now fire on such a test. It raises warn, so
+  the default gate still passes.
+
+### Library API
+
+- `rg_model::cheatcall::is_low_level` is new.
+
 ## [1.7.0] - 2026-12-22
 
 Minor release, milestone "single-file PoCs". **Runs that passed on 1.6.0 can
@@ -1644,7 +1689,8 @@ First release.
 - A pinned public-corpus benchmark (`scripts/bench-corpus.sh`,
   `bench/defihacklabs.json`, `docs/benchmark.md`), re-measured in CI.
 
-[Unreleased]: https://github.com/KhomDev/realism-gate/compare/v1.7.0...HEAD
+[Unreleased]: https://github.com/KhomDev/realism-gate/compare/v1.8.0...HEAD
+[1.8.0]: https://github.com/KhomDev/realism-gate/compare/v1.7.0...v1.8.0
 [1.7.0]: https://github.com/KhomDev/realism-gate/compare/v1.6.0...v1.7.0
 [1.6.0]: https://github.com/KhomDev/realism-gate/compare/v1.5.9...v1.6.0
 [1.5.9]: https://github.com/KhomDev/realism-gate/compare/v1.5.8...v1.5.9
