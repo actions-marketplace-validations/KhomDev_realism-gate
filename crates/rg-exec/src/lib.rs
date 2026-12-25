@@ -1,49 +1,12 @@
-//! `realism-gate verify-fix`: run a PoC on the unpatched tree and on the
-//! patched tree.
-//!
-//! The unpatched run has to pass (the bug reproduces). The patched run has to
-//! fail (the fix kills that PoC). A PoC that fails on both sides does not
-//! show a fix. A compile error is not a failed PoC.
-//!
-//! The verdict is the JSON forge writes to stdout (`--json`), read as JSON,
-//! together with the process exit code. Text in the log, including a line
-//! that contains `"success": false`, is not a verdict.
-//!
-//! Forge runs on this machine. A project under review is untrusted: it can
-//! enable `ffi`, grant itself `fs_permissions`, and make forge open a
-//! connection. This command refuses to run when any `foundry.toml` in the tree
-//! sets `ffi` to anything other than the boolean `false`, when a key Foundry
-//! normalizes to `ffi` is spelled as an alias, or when any `fs_permissions`
-//! key (again including aliases) grants anything other than exactly
-//! `access = "read"` (write access would let the first PoC run rewrite the
-//! other tree's or the global config for the second run). The root project,
-//! the `--patched` tree, the copied tree after a `--patch` is applied and
-//! Foundry's global config (`~/.foundry/foundry.toml`, or
-//! `%USERPROFILE%\.foundry\foundry.toml`) are parsed as TOML before the tree
-//! is used. The global config and both copies are parsed again immediately
-//! before each forge start, together with the `.env` check.
-//! `FOUNDRY_CONFIG` is pinned to the absolute path of a checked config in the
-//! copy (a minimal one is created when the tree has none), and a `.env` in a
-//! copied tree is refused: Foundry loads dotenv after it starts and would
-//! otherwise redirect the variable to a config this command never parsed. A
-//! `foundry.toml` in an ancestor directory of the temp copy is not checked;
-//! `docs/verify-fix.md` states that residual. The environment variable
-//! `FOUNDRY_FFI` is not a control either: Foundry documents it as an explicit
-//! exception to env overrides, so this command does not rely on setting it.
-//!
-//! Path arguments that name a file are resolved from the caller's current
-//! directory before the temp copy becomes the process working directory:
-//! `--patch ../fix.diff` and a `--forge` value containing a separator keep
-//! working. A bare `--forge forge` keeps PATH lookup.
-//!
-//! The host decision is part of this function, not only of the CLI: a
-//! [`Request`] with no [`HostPolicy`] is refused before a copy is made or a
-//! forge process is started, so a library caller cannot skip the check. See
-//! `docs/verify-fix.md`.
-
 #![forbid(unsafe_code)]
 
+pub mod container;
+mod settings;
+pub mod trace;
+
 use serde_json::Value;
+use settings::Use;
+use std::collections::BTreeSet;
 use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, ExitStatus, Stdio};
@@ -54,48 +17,29 @@ use std::time::{Duration, Instant};
 
 #[derive(Debug, Clone)]
 pub struct Request {
-    /// The Foundry test file, relative to `root` (or absolute).
     pub poc: PathBuf,
-    /// A unified diff to apply to a copy of `root`.
     pub patch: Option<PathBuf>,
-    /// A directory that already contains the patched sources.
     pub patched_dir: Option<PathBuf>,
     pub match_test: Option<String>,
-    /// The forge binary. Tests pass a stand-in.
     pub forge: PathBuf,
-    /// The project forge should run in. The unpatched run is a copy of this
-    /// tree. Defaults to the current directory at the call site.
     pub root: PathBuf,
-    /// Whether the operator has accepted running forge here. `None` is the
-    /// absence of an attestation and is refused by [`verify`] before any copy
-    /// is made or any process is started.
     pub host: Option<HostPolicy>,
 }
 
-/// The refusal a caller gets without an attestation. The CLI prints this, and
-/// a library caller that leaves [`Request::host`] as `None` gets the same.
 const HOST_REFUSAL: &str = "verify-fix will not run an untrusted forge project on the host. \
      Run it in a container (ffi off, network only to the pinned RPC) and pass --sandbox, \
      or pass --allow-host to run here anyway. See docs/verify-fix.md.";
 
-/// Who decided it is acceptable to execute the project.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum HostPolicy {
-    /// Confined: a container, or `--sandbox` attesting one. `ffi` is still
-    /// refused.
     Sandbox,
-    /// `--allow-host`. The operator accepted host execution. `ffi` is still
-    /// refused.
     AllowHost,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Outcome {
-    /// The PoC passed on the unpatched tree and failed on the patched tree.
     FixHolds { detail: String },
-    /// The PoC still passed on the patched tree.
     FixDoesNotHold { detail: String },
-    /// The PoC did not pass on the unpatched tree. A later failure is not a fix.
     BugDoesNotReproduce { detail: String },
 }
 
@@ -111,19 +55,13 @@ impl std::fmt::Display for VerifyError {
 struct Side {
     passed: bool,
     detail: String,
+    ignored: BTreeSet<String>,
 }
 
-/// Runs forge twice. `Ok` is a pass-or-fail of the fix; `Err` is forge
-/// missing, a patch that did not apply, a project that is unsafe to run, or
-/// a compile error (the PoC never ran).
 pub fn verify(req: &Request) -> Result<Outcome, VerifyError> {
     verify_with_global_config(req, global_foundry_toml().as_deref())
 }
 
-/// The body of [`verify`]. `global_config` is Foundry's global
-/// `foundry.toml` when it exists; the unit tests pass `None` so a developer's
-/// own global config cannot change their result. The integration tests drive
-/// [`verify`] through the binary with a fake home.
 fn verify_with_global_config(
     req: &Request,
     global_config: Option<&Path>,
@@ -183,6 +121,10 @@ fn verify_with_global_config(
         work
     };
 
+    // Once per tree, before anything runs: forge repeats the comments in the
+    // build output it leaves in the copy.
+    settings::refuse_inline_config(&baseline, "the copied project", Use::VerifyFix)?;
+    settings::refuse_inline_config(&patched, "the patched tree", Use::VerifyFix)?;
     // Before the first run: both copies and the global config.
     revalidate_trees(
         global_config,
@@ -203,7 +145,16 @@ fn verify_with_global_config(
         ],
     )?;
     let after = run_forge(req, &patched, "patched")?;
-    let detail = format!("unpatched: {}\npatched: {}", before.detail, after.detail);
+    let mut detail = format!("unpatched: {}\npatched: {}", before.detail, after.detail);
+    let ignored: Vec<String> = before
+        .ignored
+        .union(&after.ignored)
+        .map(|key| key.escape_debug().to_string())
+        .collect();
+    if !ignored.is_empty() {
+        detail.push_str("\nfoundry.toml settings that were not used: ");
+        detail.push_str(&ignored.join(", "));
+    }
     if !before.passed {
         return Ok(Outcome::BugDoesNotReproduce { detail });
     }
@@ -214,9 +165,6 @@ fn verify_with_global_config(
     }
 }
 
-/// `Command::new` on Windows cannot execute a `.bat` or `.cmd` (CreateProcess
-/// returns error 193). Those extensions are the test double's stand-in for a
-/// shell script. A real `forge` or `forge.exe` is launched directly.
 fn forge_command(forge: &Path) -> Command {
     let ext = forge
         .extension()
@@ -257,16 +205,12 @@ fn spawn_with_retry(cmd: &mut Command) -> std::io::Result<Child> {
     cmd.spawn()
 }
 
-/// The bytes one forge stream produced, and the exit status.
 struct ForgeOutput {
     status: ExitStatus,
     stdout: Vec<u8>,
     stderr: Vec<u8>,
 }
 
-/// Reads at most `cap` bytes. On the byte that would exceed the cap the
-/// reader stops and sets `overflow`; dropping the pipe closes the read end,
-/// so a flooding child gets a broken pipe instead of filling memory.
 fn read_capped(mut reader: impl Read, cap: usize, overflow: Arc<AtomicBool>) -> Vec<u8> {
     let mut out = Vec::new();
     let mut buf = [0u8; 64 * 1024];
@@ -294,9 +238,6 @@ fn stop_child(child: &mut Child) {
     let _ = child.wait();
 }
 
-/// Waits for a spawned forge with a wall-clock timeout and bounded streams.
-/// A timeout or an overflow is a [`VerifyError`]: the verdict is never taken
-/// from a run that did not finish or from a truncated log.
 fn wait_forge(
     child: &mut Child,
     timeout: Duration,
@@ -395,7 +336,7 @@ fn run_forge(req: &Request, work: &Path, label: &str) -> Result<Side, VerifyErro
     // checked. Removing the variable is not enough: Foundry loads a `.env`
     // after it starts, and dotenvy does not override an existing variable, so
     // an inherited absolute value is what stops a `.env` from redirecting it.
-    let config = pinned_config(work)?;
+    let (config, ignored) = pinned_config(work)?;
     let mut cmd = forge_command(&forge);
     cmd.current_dir(work)
         .arg("test")
@@ -432,8 +373,20 @@ fn run_forge(req: &Request, work: &Path, label: &str) -> Result<Side, VerifyErro
         Ok(r) => r,
         Err(reason) => {
             return Err(VerifyError(format!(
-                "forge did not run the PoC on the {label} tree (compile or usage error; {reason}):\n{}",
-                first_lines(&format!("{stdout}\n{stderr}"), 20)
+                "forge did not run the PoC on the {label} tree (compile or usage error; {reason}):\n{}{}",
+                first_lines(&format!("{stdout}\n{stderr}"), 20),
+                if ignored.is_empty() {
+                    String::new()
+                } else {
+                    let names: Vec<String> = ignored
+                        .iter()
+                        .map(|k| k.escape_debug().to_string())
+                        .collect();
+                    format!(
+                        "\nfoundry.toml settings that were not used: {}",
+                        names.join(", ")
+                    )
+                }
             )));
         }
     };
@@ -444,6 +397,7 @@ fn run_forge(req: &Request, work: &Path, label: &str) -> Result<Side, VerifyErro
         Ok(Side {
             passed: true,
             detail: format!("{label} passed ({} test(s), exit 0)", results.len()),
+            ignored,
         })
     } else if any_fail && !exit_ok {
         Ok(Side {
@@ -453,6 +407,7 @@ fn run_forge(req: &Request, work: &Path, label: &str) -> Result<Side, VerifyErro
                 results.iter().filter(|p| !**p).count(),
                 results.len()
             ),
+            ignored,
         })
     } else {
         Err(VerifyError(format!(
@@ -464,8 +419,6 @@ fn run_forge(req: &Request, work: &Path, label: &str) -> Result<Side, VerifyErro
     }
 }
 
-/// Test results from forge `--json` stdout. Strings are not scanned, so a
-/// log line that contains `"success": false` cannot decide the verdict.
 fn parse_results(stdout: &str) -> Result<Vec<bool>, String> {
     let parsed = serde_json::from_str::<Value>(stdout.trim())
         .ok()
@@ -535,12 +488,6 @@ fn walk_results(v: &Value, out: &mut Vec<bool>) {
     }
 }
 
-/// Reads one Foundry config with the size and type checks. `None` when the
-/// file does not exist, which enables nothing.
-///
-/// The size and type are checked before the read. A config is small; a tree
-/// could otherwise ship a huge `foundry.toml` and make this allocate it, and
-/// a FIFO named `foundry.toml` would block.
 fn read_config(path: &Path) -> Result<Option<toml::Value>, VerifyError> {
     let meta = match std::fs::metadata(path) {
         Ok(meta) => meta,
@@ -571,13 +518,6 @@ fn read_config(path: &Path) -> Result<Option<toml::Value>, VerifyError> {
     Ok(Some(doc))
 }
 
-/// Foundry matches config keys after lowercasing ASCII and removing every
-/// non-alphanumeric character: `FFI`, `Ffi`, `ffi_` and `ffi__` all set
-/// `ffi`, and `FS_PERMISSIONS`, `FS-PERMISSIONS`, `fsPermissions`,
-/// `fs_Permissions`, `Fs-Permissions` and `fs permissions` all set
-/// `fs_permissions`. The guard applies the same normalization and refuses any
-/// spelling other than the canonical key, because an alias is not the key this
-/// check can prove off.
 fn normalized_key(key: &str) -> String {
     key.chars()
         .filter(char::is_ascii_alphanumeric)
@@ -585,9 +525,6 @@ fn normalized_key(key: &str) -> String {
         .collect()
 }
 
-/// A config setting that must stop the run. The two alias variants are
-/// refused whatever their value: Foundry resolves them, so their exact value
-/// is not something this check can rely on.
 #[derive(Debug)]
 enum ConfigProblem {
     FfiTrue,
@@ -597,11 +534,6 @@ enum ConfigProblem {
     FsPermissions(String),
 }
 
-/// Scans a parsed config for any key Foundry normalizes to `ffi` or
-/// `fs_permissions`. Only exactly `ffi = false` and exactly
-/// `fs_permissions = [{ access = "read", ... }]` are allowed; every other
-/// spelling or value is a problem. The scan is document-wide, so an unknown
-/// profile or a nested inline table cannot hide a setting.
 fn config_problem(value: &toml::Value) -> Option<ConfigProblem> {
     match value {
         toml::Value::Table(table) => {
@@ -638,11 +570,6 @@ fn config_problem(value: &toml::Value) -> Option<ConfigProblem> {
     }
 }
 
-/// A problem with an `fs_permissions` value, or `None` when every entry grants
-/// only reading. Any access other than exactly `"read"`, a missing or
-/// non-string access, a non-array value or a non-table entry is refused. Write
-/// access would let the first PoC run rewrite the other tree's or the global
-/// config to an ffi alias, and the second run would then execute host commands.
 fn fs_entries_problem(value: &toml::Value) -> Option<String> {
     let Some(entries) = value.as_array() else {
         return Some("a value that is not an array".to_string());
@@ -660,8 +587,6 @@ fn fs_entries_problem(value: &toml::Value) -> Option<String> {
     None
 }
 
-/// Whether `dir/foundry.toml` contains a problem the guard refuses. A config
-/// that does not parse is an error, not a pass.
 #[cfg(test)]
 fn config_refused(dir: &Path) -> Result<bool, VerifyError> {
     match read_config(&dir.join("foundry.toml"))? {
@@ -670,9 +595,6 @@ fn config_refused(dir: &Path) -> Result<bool, VerifyError> {
     }
 }
 
-/// A path for an error message with one separator style. On Windows a path
-/// built by joining a user-supplied `--root` (which may use `/`) with
-/// `foundry.toml` would otherwise display both separators.
 fn display_path(path: &Path) -> String {
     let text = path.display().to_string();
     #[cfg(windows)]
@@ -726,8 +648,6 @@ fn fs_error(what: &str, problem: &str) -> VerifyError {
     ))
 }
 
-/// Checks one config file for both controls: any key Foundry normalizes to
-/// `ffi`, and any key it normalizes to `fs_permissions` that is not read-only.
 fn refuse_config_file(path: &Path, what: &str) -> Result<(), VerifyError> {
     let Some(doc) = read_config(path)? else {
         return Ok(());
@@ -752,12 +672,6 @@ fn refuse_config_dir(dir: &Path, what: &str) -> Result<(), VerifyError> {
     )
 }
 
-/// Re-reads the configs and dotenv files the next forge run can see. This
-/// runs immediately before every forge start: the fs_permissions refusal is
-/// the primary control, but this also catches the simple case where the first
-/// PoC run rewrites the other copy, or the global config, after the initial
-/// check. A lingering process can still write after this check; the container
-/// boundary covers that, as docs/verify-fix.md says.
 fn revalidate_trees(
     global_config: Option<&Path>,
     copies: &[(&Path, &str)],
@@ -772,11 +686,6 @@ fn revalidate_trees(
     Ok(())
 }
 
-/// A `.env` in a tree forge will run in is refused. Foundry loads dotenv
-/// after it starts, and a `.env` can set `FOUNDRY_CONFIG` to a config this
-/// command never parsed. `copy_tree` skips dotfiles, so the only way one
-/// appears in a copy is a `--patch` that creates it; the check runs after the
-/// patch and is defense in depth next to the pinned `FOUNDRY_CONFIG`.
 fn refuse_dotenv(dir: &Path, what: &str) -> Result<(), VerifyError> {
     let path = dir.join(".env");
     match std::fs::symlink_metadata(&path) {
@@ -789,25 +698,14 @@ fn refuse_dotenv(dir: &Path, what: &str) -> Result<(), VerifyError> {
     }
 }
 
-/// The absolute path of the config the forge child is pinned to. If the tree
-/// has no `foundry.toml`, a minimal one is created in the copy. The config
-/// has already been checked for `ffi` and `fs_permissions` by
-/// `refuse_config_dir`; the absolute path is
-/// what stops a `.env` from redirecting `FOUNDRY_CONFIG` (dotenvy does not
-/// override an already-set variable).
-fn pinned_config(dir: &Path) -> Result<PathBuf, VerifyError> {
+fn pinned_config(dir: &Path) -> Result<(PathBuf, BTreeSet<String>), VerifyError> {
     let path = absolute_from_cwd(&dir.join("foundry.toml"))?;
-    if !path.is_file() {
-        std::fs::write(&path, "[profile.default]\n")
-            .map_err(|e| VerifyError(format!("{}: {e}", display_path(&path))))?;
-    }
-    Ok(path)
+    let (text, ignored) = settings::settings(read_config(&path)?.as_ref(), Use::VerifyFix);
+    std::fs::write(&path, text)
+        .map_err(|e| VerifyError(format!("{}: {e}", display_path(&path))))?;
+    Ok((path, ignored))
 }
 
-/// Foundry's global config: `~/.foundry/foundry.toml`, where the home
-/// directory is `USERPROFILE` (then `HOME`) on Windows and `HOME` elsewhere.
-/// A config in an *ancestor* of the temp copy is not found this way; that
-/// residual is documented rather than silently claimed.
 fn global_foundry_toml() -> Option<PathBuf> {
     #[cfg(windows)]
     let home = std::env::var_os("USERPROFILE").or_else(|| std::env::var_os("HOME"));
@@ -817,17 +715,10 @@ fn global_foundry_toml() -> Option<PathBuf> {
         .map(|h| PathBuf::from(h).join(".foundry").join("foundry.toml"))
 }
 
-/// Resolves a path argument from the caller's current directory. The temp
-/// copy becomes the forge process's working directory, so a path that is
-/// used after that (the patch, or a `--forge` with a separator) has to be
-/// fixed before it is reinterpreted.
 fn absolute_from_cwd(path: &Path) -> Result<PathBuf, VerifyError> {
     std::path::absolute(path).map_err(|e| VerifyError(format!("{}: {e}", display_path(path))))
 }
 
-/// A bare `forge` keeps PATH lookup; a value containing a path separator is
-/// resolved from the caller's current directory, so the temp copy's working
-/// directory does not change which binary runs.
 fn forge_program(forge: &Path) -> Result<PathBuf, VerifyError> {
     let text = forge.to_string_lossy();
     if text.contains('/') || text.contains('\\') {
@@ -848,19 +739,12 @@ fn poc_arg(poc: &Path, root: &Path, work: &Path) -> String {
     }
 }
 
-/// The largest patch `verify-fix` reads. A fix is a few kilobytes; the cap
-/// keeps a huge file from being read whole into memory.
 const MAX_PATCH_BYTES: u64 = 8 * 1024 * 1024;
 
-/// The largest Foundry config (a tree's or the global one) that is read.
 const MAX_CONFIG_BYTES: u64 = 1024 * 1024;
 
-/// How long one forge run may take. `check` never runs forge; this bounds the
-/// opt-in command when a PoC or a fork hangs.
 const FORGE_TIMEOUT: Duration = Duration::from_secs(600);
 
-/// The most a forge run may print. A verdict is never taken from a truncated
-/// log, so exceeding either cap is a [`VerifyError`], not a failed PoC.
 const FORGE_STDOUT_CAP: usize = 64 * 1024 * 1024;
 const FORGE_STDERR_CAP: usize = 1024 * 1024;
 
@@ -922,8 +806,6 @@ fn git_apply(dir: &Path, patch: &Path, check: bool) -> Result<(), VerifyError> {
     )))
 }
 
-/// Paths a unified diff would write. Absolute paths and `..` are rejected
-/// before any apply, so the patch cannot leave the temp tree.
 fn patch_paths(text: &str) -> Result<Vec<String>, VerifyError> {
     let mut paths = Vec::new();
     for line in text.lines() {
@@ -974,8 +856,6 @@ fn patch_paths(text: &str) -> Result<Vec<String>, VerifyError> {
     Ok(paths)
 }
 
-/// A git header that sets a symbolic-link mode: `new file mode 120000`,
-/// `new mode 120000`, `old mode 120000`, or an `index` line that ends in it.
 fn is_symlink_header(line: &str) -> bool {
     let t = line.trim_end();
     let mode_line =
@@ -1016,23 +896,22 @@ fn dest_in(dir: &Path, rel: &str) -> Result<PathBuf, VerifyError> {
     Ok(dest)
 }
 
-/// A fresh directory for one copy of a project tree. The name is unique per
-/// process (the counter) and per process ID, and `create_dir` refuses an
-/// existing directory, so two copies can never share a tree. A shared tree is
-/// what let one test remove the working directory another test's forge was
-/// running in.
-fn copy_of(from: &Path) -> Result<PathBuf, VerifyError> {
+fn new_temp_dir() -> Result<PathBuf, VerifyError> {
     static SEQ: AtomicU64 = AtomicU64::new(0);
-    let to = loop {
+    loop {
         let seq = SEQ.fetch_add(1, Ordering::Relaxed);
         let candidate =
             std::env::temp_dir().join(format!("realism-gate-verify-{}-{seq}", std::process::id()));
         match std::fs::create_dir(&candidate) {
-            Ok(()) => break candidate,
+            Ok(()) => return Ok(candidate),
             Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
             Err(e) => return Err(VerifyError(format!("{}: {e}", candidate.display()))),
         }
-    };
+    }
+}
+
+fn copy_of(from: &Path) -> Result<PathBuf, VerifyError> {
+    let to = new_temp_dir()?;
     if let Err(e) = copy_tree(from, &to) {
         let _ = std::fs::remove_dir_all(&to);
         return Err(e);
@@ -1058,10 +937,6 @@ impl Drop for TempDirs {
     }
 }
 
-/// The most files, bytes, directories and directory levels a copied tree may
-/// contain. The project and `--patched` tree are attacker-controlled: without
-/// caps, a hostile repository can fill the disk with files or millions of
-/// empty directories before forge's own limits apply.
 const MAX_COPY_FILES: usize = 50_000;
 const MAX_COPY_BYTES: u64 = 512 * 1024 * 1024;
 const MAX_COPY_DIRS: usize = 50_000;
@@ -1078,8 +953,6 @@ fn copy_tree(from: &Path, to: &Path) -> Result<(), VerifyError> {
     )
 }
 
-/// The body of [`copy_tree`] with injectable limits, so the caps can be tested
-/// without generating 50 000 files or directories.
 fn copy_tree_with_limits(
     from: &Path,
     to: &Path,
@@ -1253,9 +1126,6 @@ mod tests {
         }
     }
 
-    /// The unit tests pass no global config, so a developer's own
-    /// `~/.foundry/foundry.toml` cannot change their result. The integration
-    /// tests cover the public entry point and the global config.
     fn run(req: &Request) -> Result<Outcome, VerifyError> {
         verify_with_global_config(req, None)
     }
@@ -1400,9 +1270,6 @@ mod tests {
         assert!(err.0.contains("ffi"), "{}", err.0);
     }
 
-    /// Spellings a TOML parser accepts for the same setting. The old
-    /// comment-stripped heuristic missed the ones with tabs, quotes and
-    /// dotted keys; a real parse cannot.
     const FFI_TRUE: &[&str] = &[
         "[profile.default]\nffi = true\n",
         "[profile.default]\nffi\t=\ttrue\n",
@@ -1534,8 +1401,6 @@ mod tests {
         assert!(err.0.contains("TOML"), "{}", err.0);
     }
 
-    /// A forge stand-in that records that it ran, so a test can prove a
-    /// refusal happened before any process was started.
     fn forge_marker(dir: &Path) -> (PathBuf, PathBuf) {
         let marker = dir.join("forge-ran.txt");
         let marker_text = marker.to_string_lossy().replace('\\', "/");
@@ -1602,7 +1467,6 @@ mod tests {
         );
     }
 
-    /// Runs one process through the bounded waiter with test-sized limits.
     fn run_process(
         forge: &Path,
         timeout: Duration,
@@ -1831,8 +1695,6 @@ mod tests {
 
     // ---- Patch and copy escapes beyond the `../` case (threat model H4, H6).
 
-    /// A unified diff whose only header is `+++ TARGET`, which is all that
-    /// `patch_paths` reads.
     fn header_only(target: &str) -> String {
         format!("--- a/x\n+++ {target}\n@@ -0,0 +1 @@\n+x\n")
     }

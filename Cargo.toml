@@ -47,8 +47,8 @@ rg-frontend-move = { path = "crates/rg-frontend-move", version = "1.8.0" }
 rg-program = { path = "crates/rg-program", version = "1.8.0" }
 rg-model = { path = "crates/rg-model", version = "1.8.0" }
 rg-rules = { path = "crates/rg-rules", version = "1.8.0" }
-rg-exec = { path = "crates/rg-exec", version = "1.8.0" }
-rg-render = { path = "crates/rg-render", version = "1.8.0" }
+rg-exec = { path = "crates/rg-exec", version = "1.8.1" }
+rg-render = { path = "crates/rg-render", version = "1.8.1" }
 
 clap = { version = "4.6.7", features = ["derive"] }
 # The TypeScript parser of the Oxc toolchain, for Anchor's tests. Pinned: oxc
@@ -64,6 +64,7 @@ regex = "1.13.1"
 serde = { version = "1.0.229", features = ["derive"] }
 serde-saphyr = "2.0.0"
 serde_json = "1.0.154"
+sha3 = { version = "0.11.0", default-features = false }
 # The Solidity parser written for the Foundry toolchain.
 solar-parse = "0.2.0"
 # The Rust parser used by the Rust compiler's own macro ecosystem.
@@ -74,7 +75,7 @@ tempfile = "3.27.0"
 
 [package]
 name = "realism-gate"
-version = "1.8.0"
+version = "1.8.1"
 edition.workspace = true
 description = "Static checker for Foundry and Solana (Rust and Anchor TypeScript) PoC tests: does the proof of concept show what an unprivileged attacker can do, or only what the harness made true?"
 license-file.workspace = true
